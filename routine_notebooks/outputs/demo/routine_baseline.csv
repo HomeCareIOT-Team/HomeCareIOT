@@ -1,0 +1,4 @@
+activity,mean_minutes,mean_daily_events,q1,q3,active_day_fraction,lower_minutes,upper_minutes,person_id,baseline_days,baseline_end
+Breakfast,25.428571428571427,1.0,24.0,27.0,1.0,14.0,37.0,demo_person,14,2026-01-14
+Dinner,40.5,1.0,38.0,43.0,1.0,28.0,53.0,demo_person,14,2026-01-14
+Walking,35.142857142857146,1.0,34.0,37.5,1.0,24.0,47.5,demo_person,14,2026-01-14
