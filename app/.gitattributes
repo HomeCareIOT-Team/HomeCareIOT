@@ -1,0 +1,2 @@
+# The repository root stores *.json in Git LFS (datasets). App config files stay plain text.
+*.json -filter -diff -merge text
