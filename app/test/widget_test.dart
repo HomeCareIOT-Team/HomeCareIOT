@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:raaey/app.dart';
+import 'package:raaey/models/care_models.dart';
+import 'package:raaey/state/app_state.dart';
+
+/// Pumps the app on a phone-sized screen with animations reduced, so the
+/// looping decorations (pulses, ripples) stop and frames can settle.
+Future<AppState> pumpApp(WidgetTester tester, {Locale locale = const Locale('ar')}) async {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+  final state = AppState(locale: locale);
+  addTearDown(state.dispose);
+  await tester.pumpWidget(RaaeyApp(state: state, showDemoControls: false));
+  await tester.pumpAndSettle();
+  return state;
+}
+
+void main() {
+  testWidgets('opens on the caregiver home in Arabic', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('ماما بخير'), findsOneWidget);
+    expect(find.text('الغرف'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.text('ماما بخير'))), TextDirection.rtl);
+  });
+
+  testWidgets('switches to English from settings', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.bySemanticsLabel('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اللغة'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.text('Settings'))), TextDirection.ltr);
+  });
+
+  testWidgets('bottom navigation opens each tab', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'));
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('All quiet'), findsOneWidget);
+
+    await tester.tap(find.text('Activity'));
+    await tester.pumpAndSettle();
+    expect(find.text('Routine stability'), findsOneWidget);
+
+    await tester.tap(find.text('Devices'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy mode'), findsOneWidget);
+  });
+
+  testWidgets('a possible fall can be reviewed and marked as a false alarm', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'));
+    state.simulateFall();
+    await tester.pumpAndSettle();
+    expect(find.text('Possible fall'), findsOneWidget);
+
+    await tester.tap(find.text('Check now'));
+    await tester.pumpAndSettle();
+    expect(find.text("Why you're seeing this"), findsOneWidget);
+
+    await tester.ensureVisible(find.text("False alarm, she's fine"));
+    await tester.tap(find.text("False alarm, she's fine"));
+    await tester.pumpAndSettle();
+    expect(find.text('Marked as resolved'), findsOneWidget);
+    expect(state.alertActive, isFalse);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mom is doing well'), findsOneWidget);
+  });
+
+  testWidgets('routine items can be added from the editor', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'));
+    state.go(CareScreen.routine);
+    await tester.pumpAndSettle();
+    final before = state.routine.length;
+
+    await tester.ensureVisible(find.text('Add to routine'));
+    await tester.tap(find.text('Add to routine'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Vitamin D');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump(AppState.toastDuration + const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(state.routine.length, before + 1);
+    expect(find.text('Vitamin D'), findsOneWidget);
+  });
+
+  testWidgets("simple mode: Mom asks for help and Ahmed is told", (tester) async {
+    final state = await pumpApp(tester);
+    state.setMode(AppMode.parent);
+    await tester.pumpAndSettle();
+    expect(find.text('كلّمي أحمد'), findsOneWidget);
+
+    await tester.tap(find.text('محتاجة مساعدة'));
+    await tester.pumpAndSettle();
+    expect(find.text('أحمد عرف'), findsOneWidget);
+    expect(state.alertActive, isTrue);
+  });
+}

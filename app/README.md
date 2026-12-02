@@ -1,0 +1,91 @@
+# Raaey (راعي) — Flutter app
+
+The front end of Raaey: the **caregiver app** and the parent's **simple mode**,
+built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
+English available from Settings.
+
+Everything currently runs on **sample data** (`lib/data/sample_data.dart` and
+the methods in `lib/state/app_state.dart`). Those methods are where the calls to
+the Raaey backend (sensors, fall detection, routine and alert models in this
+repository) will go.
+
+## What's included
+
+Caregiver app
+- **Home**: status card, routine score, medicine reminder strip, Mom's routine
+  shortcut, rooms (with the live privacy camera tile) and today's timeline.
+- **Live view**: body-outline camera feed, posture/movement/time-in-room, camera
+  on/off.
+- **Alerts**: active alert, "all quiet" state, emergency numbers (123, 122, 180,
+  129) and resolved alerts.
+- **Alert sheet**: what happened, why the alert fired, confidence, call Mom,
+  call the ambulance, tell the family, mark as a false alarm.
+- **Activity**: routine stability, sleep chart, weekly insight, full timeline.
+- **Devices**: privacy mode and sensor list.
+- **Settings** and **Mom's routine** (add, edit, delete, reminder on/off, time
+  wheels, days of the week, custom types).
+
+Parent's simple mode
+- Home with the clock, next medicine, call Ahmed, "I need help" and emergency
+  numbers.
+- "Are you okay?" check after a possible fall, the spoken medicine reminder,
+  confirmation screens, calling screen and "Ahmed knows".
+
+Demo controls — in debug and profile builds a small tab on the screen edge
+opens controls to switch between the caregiver and parent phones, change
+language, simulate a fall, send the medicine reminder and reset. They are
+hidden in release builds (`kShowDemoControls` in `lib/app.dart`).
+
+## Getting started
+
+Requires Flutter 3.24 or newer.
+
+The Android and iOS project folders are not committed yet. Generate them once
+(this keeps every existing file) and commit the result:
+
+```bash
+cd app
+flutter create . --org com.raaey --project-name raaey --platforms=android,ios
+flutter pub get
+flutter run
+```
+
+Then set the app name shown on the phone to **راعي**: `android:label` in
+`android/app/src/main/AndroidManifest.xml` and `CFBundleDisplayName` in
+`ios/Runner/Info.plist`. The launcher icon artwork is in the brand package
+(`raaey-app-icon-adaptive-108.svg`).
+
+Checks (also run on GitHub for every change under `app/`):
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Project layout
+
+```
+lib/
+  main.dart, app.dart        App entry, theme, locale, demo controls
+  theme/                     Colour tokens, shadows, Readex Pro text styles
+  l10n/app_strings.dart      Every string in Arabic and English
+  models/care_models.dart    Routine items, alerts, log entries…
+  data/sample_data.dart      Sample routine and sleep data
+  state/                     AppState (all behaviour) and presenters
+  widgets/                   Shared building blocks (cards, rings, timeline…)
+  features/caregiver/        Caregiver screens and sheets
+  features/parent/           Parent's simple mode
+  features/demo/             Demo controls
+assets/
+  fonts/                     Readex Pro (SIL Open Font License, see OFL.txt)
+  brand/                     Approved Raaey logo files — never redraw or recolour
+```
+
+## Design notes
+
+- Colours: Raaey navy `#13294B`, emerald `#1F9E7A` and warm ivory `#FBF8F2`.
+  Small green text uses `#177A5D` and white-on-green buttons use `#188463` so
+  text meets WCAG AA contrast.
+- Red and amber are reserved for alerts and "needs a look" states.
+- All looping animations stop when the phone's "reduce motion" setting is on.
+- Touch targets are at least 44 px; simple mode buttons are 72–96 px tall.

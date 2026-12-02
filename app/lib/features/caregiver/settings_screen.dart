@@ -1,0 +1,128 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_strings.dart';
+import '../../models/care_models.dart';
+import '../../state/app_state.dart';
+import '../../theme/raaey_colors.dart';
+import '../../theme/raaey_theme.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/common.dart';
+import 'caregiver_shell.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final s = AppStrings.of(context);
+    final rows = <_SettingRow>[
+      _SettingRow(
+        icon: Icons.event_repeat_rounded,
+        title: s.settingsRoutine,
+        value: '${localDigits('${state.routine.length}', s)}${s.routineItemsSuffix}',
+        onTap: () => state.go(CareScreen.routine),
+      ),
+      _SettingRow(
+        icon: Icons.language_rounded,
+        title: s.settingsLanguage,
+        value: s.languageName,
+        onTap: state.toggleLanguage,
+      ),
+      _SettingRow(icon: Icons.groups_rounded, title: s.settingsContacts, value: s.contactsValue),
+      _SettingRow(icon: Icons.bedtime_rounded, title: s.settingsQuiet, value: s.quietValue),
+      _SettingRow(
+        icon: Icons.smartphone_rounded,
+        title: s.settingsMomPhone,
+        value: s.momPhoneValue,
+        connected: true,
+      ),
+      _SettingRow(
+        icon: Icons.emergency_rounded,
+        title: s.settingsEmergency,
+        value: s.emergencyValue,
+        onTap: () => state.go(CareScreen.alerts),
+      ),
+    ];
+
+    return CareScreenScroll(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
+      gap: 18,
+      children: [
+        BackHeader(
+          title: s.settingsTitle,
+          backLabel: s.back,
+          onBack: () => state.go(CareScreen.home),
+        ),
+        RaaeyCard(
+          radius: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++)
+                _SettingTile(row: rows[i], divider: i < rows.length - 1),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingRow {
+  const _SettingRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    this.onTap,
+    this.connected = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback? onTap;
+
+  /// Shows a green check instead of a chevron (a status, not a link).
+  final bool connected;
+}
+
+class _SettingTile extends StatelessWidget {
+  const _SettingTile({required this.row, required this.divider});
+
+  final _SettingRow row;
+  final bool divider;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+      decoration: BoxDecoration(
+        border: divider ? const Border(bottom: BorderSide(color: RaaeyColors.divider)) : null,
+      ),
+      child: Row(
+        children: [
+          IconTile(row.icon, size: 42, iconSize: 21),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(row.title, style: rx(14.5, weight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(row.value, style: rx(12.5, color: RaaeyColors.inkSecondary)),
+              ],
+            ),
+          ),
+          Icon(
+            row.connected ? Icons.check_circle_rounded : Icons.chevron_right_rounded,
+            size: 21,
+            color: row.connected ? RaaeyColors.emerald : RaaeyColors.inkMuted,
+          ),
+        ],
+      ),
+    );
+    if (row.connected) return MergeSemantics(child: content);
+    return Pressable(onTap: row.onTap, pressedScale: 0.99, child: content);
+  }
+}
