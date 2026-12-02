@@ -6,7 +6,11 @@ import 'package:raaey/state/app_state.dart';
 
 /// Pumps the app on a phone-sized screen with animations reduced, so the
 /// looping decorations (pulses, ripples) stop and frames can settle.
-Future<AppState> pumpApp(WidgetTester tester, {Locale locale = const Locale('ar')}) async {
+Future<AppState> pumpApp(
+  WidgetTester tester, {
+  Locale locale = const Locale('ar'),
+  AppMode mode = AppMode.caregiver,
+}) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -14,9 +18,9 @@ Future<AppState> pumpApp(WidgetTester tester, {Locale locale = const Locale('ar'
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
-  final state = AppState(locale: locale);
+  final state = AppState(locale: locale, mode: mode);
   addTearDown(state.dispose);
-  await tester.pumpWidget(RaaeyApp(state: state, showDemoControls: false));
+  await tester.pumpWidget(RaaeyApp(mode: mode, state: state));
   await tester.pumpAndSettle();
   return state;
 }
@@ -97,15 +101,70 @@ void main() {
     expect(find.text('Vitamin D'), findsOneWidget);
   });
 
-  testWidgets("simple mode: Mom asks for help and Ahmed is told", (tester) async {
-    final state = await pumpApp(tester);
-    state.setMode(AppMode.parent);
-    await tester.pumpAndSettle();
+  testWidgets("parent app: Mom asks for help and Ahmed is told", (tester) async {
+    final state = await pumpApp(tester, mode: AppMode.parent);
     expect(find.text('كلّمي أحمد'), findsOneWidget);
 
     await tester.tap(find.text('محتاجة مساعدة'));
     await tester.pumpAndSettle();
     expect(find.text('أحمد عرف'), findsOneWidget);
     expect(state.alertActive, isTrue);
+  });
+
+  testWidgets('the caregiver app shows only the caregiver side', (tester) async {
+    await pumpApp(tester);
+    expect(find.byType(CaregiverRoot), findsOneWidget);
+    expect(find.byType(ParentRoot), findsNothing);
+    expect(find.text('كلّمي أحمد'), findsNothing);
+  });
+
+  testWidgets('the parent app shows only the parent side', (tester) async {
+    await pumpApp(tester, mode: AppMode.parent);
+    expect(find.byType(ParentRoot), findsOneWidget);
+    expect(find.byType(CaregiverRoot), findsNothing);
+    expect(find.text('الغرف'), findsNothing);
+  });
+
+  testWidgets('pages bounce at the end on every platform', (tester) async {
+    await pumpApp(tester);
+    final context = tester.element(find.byType(Scrollable).first);
+    final physics = ScrollConfiguration.of(context).getScrollPhysics(context);
+    expect(physics, isA<BouncingScrollPhysics>());
+  });
+
+  testWidgets('the end-of-page marker appears only at the end of the page', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'));
+    final marker = find.text("You've reached the end");
+    double opacity() => tester
+        .widget<Opacity>(find.ancestor(of: marker, matching: find.byType(Opacity)).first)
+        .opacity;
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    // Not reached yet: either not built (off screen) or still hidden.
+    expect(marker.evaluate().isEmpty || opacity() == 0, isTrue);
+
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, -3000), 3000);
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+  });
+
+  testWidgets('a button looks pressed as soon as it is touched', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'));
+    // pumpApp turns animations off; the press effect needs them on.
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+    final button = find.text('Alerts');
+    double scale() => tester
+        .widget<AnimatedScale>(find.ancestor(of: button, matching: find.byType(AnimatedScale)).first)
+        .scale;
+
+    final gesture = await tester.startGesture(tester.getCenter(button));
+    await tester.pump();
+    expect(scale(), lessThan(1));
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(scale(), 1);
   });
 }

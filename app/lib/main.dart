@@ -1,10 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import 'app.dart';
-
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const RaaeyApp());
-}
+// `flutter run` without `-t` starts the caregiver app.
+// The parent's simple app is `flutter run -t lib/main_parent.dart`.
+export 'main_caregiver.dart';

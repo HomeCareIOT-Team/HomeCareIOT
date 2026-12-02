@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/caregiver/caregiver_shell.dart';
-import 'features/demo/demo_panel.dart';
 import 'features/parent/parent_shell.dart';
 import 'l10n/app_strings.dart';
 import 'models/care_models.dart';
@@ -11,46 +9,41 @@ import 'state/app_state.dart';
 import 'theme/raaey_theme.dart';
 import 'widgets/toast_overlay.dart';
 
-/// Shows the demo controls (simulate a fall, switch to the parent's phone…).
-/// On in debug and profile builds while the app runs on sample data.
-const bool kShowDemoControls = !kReleaseMode;
-
+/// One of the two Raaey apps: the caregiver app ([AppMode.caregiver]) or the
+/// parent's simple app ([AppMode.parent]). Each is its own entry point:
+/// `lib/main_caregiver.dart` and `lib/main_parent.dart`.
 class RaaeyApp extends StatefulWidget {
-  const RaaeyApp({super.key, this.state, this.showDemoControls = kShowDemoControls});
+  const RaaeyApp({super.key, this.mode = AppMode.caregiver, this.state});
 
-  /// Injected state (tests). A fresh [AppState] is created when null.
+  final AppMode mode;
+
+  /// Injected state (tests). A fresh [AppState] for [mode] is created when null.
   final AppState? state;
-  final bool showDemoControls;
 
   @override
   State<RaaeyApp> createState() => _RaaeyAppState();
 }
 
 class _RaaeyAppState extends State<RaaeyApp> {
-  late final AppState _state = widget.state ?? AppState();
-  final _navigatorKey = GlobalKey<NavigatorState>();
+  late final AppState _state = widget.state ?? AppState(mode: widget.mode);
   final _theme = RaaeyTheme.light();
-  late int _lastReset = _state.resetGeneration;
-  late AppMode _lastMode = _state.mode;
+  late Locale _locale = _state.locale;
 
   @override
   void initState() {
     super.initState();
-    _state.addListener(_closeSheetsOnContextChange);
+    _state.addListener(_onStateChanged);
   }
 
-  /// Sheets belong to one screen; close them when the demo resets or the
-  /// phone switches between caregiver and parent.
-  void _closeSheetsOnContextChange() {
-    if (_state.resetGeneration == _lastReset && _state.mode == _lastMode) return;
-    _lastReset = _state.resetGeneration;
-    _lastMode = _state.mode;
-    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+  /// Screens listen to [AppScope] themselves; the app around them only needs
+  /// rebuilding when the language changes.
+  void _onStateChanged() {
+    if (_state.locale != _locale) setState(() => _locale = _state.locale);
   }
 
   @override
   void dispose() {
-    _state.removeListener(_closeSheetsOnContextChange);
+    _state.removeListener(_onStateChanged);
     if (widget.state == null) _state.dispose();
     super.dispose();
   }
@@ -59,38 +52,68 @@ class _RaaeyAppState extends State<RaaeyApp> {
   Widget build(BuildContext context) {
     return AppScope(
       state: _state,
-      child: ListenableBuilder(
-        listenable: _state,
-        builder: (context, _) => MaterialApp(
-          navigatorKey: _navigatorKey,
-          debugShowCheckedModeBanner: false,
-          onGenerateTitle: (context) => AppStrings.of(context).appName,
-          theme: _theme,
-          locale: _state.locale,
-          supportedLocales: const [Locale('ar'), Locale('en')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateTitle: (context) => AppStrings.of(context).appName,
+        theme: _theme,
+        scrollBehavior: const RaaeyScrollBehavior(),
+        locale: _locale,
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: widget.mode == AppMode.caregiver ? const CaregiverRoot() : const ParentRoot(),
+        builder: (context, child) => Stack(
+          fit: StackFit.expand,
+          children: [
+            child ?? const SizedBox.shrink(),
+            const ToastOverlay(),
           ],
-          home: const RootScreen(),
-          builder: (context, child) => Stack(
-            fit: StackFit.expand,
-            children: [
-              child ?? const SizedBox.shrink(),
-              const ToastOverlay(),
-              if (widget.showDemoControls) DemoButton(navigatorKey: _navigatorKey),
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
-/// Shows the caregiver app or the parent's simple mode.
-class RootScreen extends StatelessWidget {
-  const RootScreen({super.key});
+/// Every page bounces when scrolled past its top or bottom, on Android as well
+/// as iOS and even when it is shorter than the screen, so reaching the end of
+/// a page is felt.
+class RaaeyScrollBehavior extends MaterialScrollBehavior {
+  const RaaeyScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  /// The bounce replaces Android's glow and stretch.
+  @override
+  Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
+}
+
+/// The caregiver app's root screen.
+class CaregiverRoot extends StatelessWidget {
+  const CaregiverRoot({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _BackHandler(child: CaregiverShell());
+}
+
+/// The parent's simple app's root screen.
+class ParentRoot extends StatelessWidget {
+  const ParentRoot({super.key});
+
+  @override
+  Widget build(BuildContext context) => const _BackHandler(child: ParentShell());
+}
+
+/// Lets the system back button move back within the app before leaving it.
+class _BackHandler extends StatelessWidget {
+  const _BackHandler({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -100,12 +123,7 @@ class RootScreen extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) AppScope.read(context).handleBack();
       },
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 350),
-        child: state.mode == AppMode.caregiver
-            ? const CaregiverShell(key: ValueKey(AppMode.caregiver))
-            : const ParentShell(key: ValueKey(AppMode.parent)),
-      ),
+      child: child,
     );
   }
 }

@@ -50,7 +50,7 @@ class ParentShell extends StatelessWidget {
           ),
           child: SafeArea(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
+              duration: const Duration(milliseconds: 240),
               switchInCurve: Curves.easeOutCubic,
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
