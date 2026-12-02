@@ -191,6 +191,7 @@ abstract class AppStrings {
   String get routineNext;
   String get routineDaily;
   String get routineAdd;
+  String get endOfPage;
   String get routineEdit;
   String get routineType;
   String get routineName;
@@ -425,6 +426,7 @@ class AppStringsEn extends AppStrings {
   @override String get routineNext => 'Next';
   @override String get routineDaily => 'Every day';
   @override String get routineAdd => 'Add to routine';
+  @override String get endOfPage => "You've reached the end";
   @override String get routineEdit => 'Edit routine';
   @override String get routineType => 'Type';
   @override String get routineName => 'Name';
@@ -656,6 +658,7 @@ class AppStringsAr extends AppStrings {
   @override String get routineNext => 'الجاي';
   @override String get routineDaily => 'كل يوم';
   @override String get routineAdd => 'إضافة للروتين';
+  @override String get endOfPage => 'وصلت لآخر الصفحة';
   @override String get routineEdit => 'تعديل الروتين';
   @override String get routineType => 'النوع';
   @override String get routineName => 'الاسم';

@@ -11,12 +11,14 @@ import '../models/care_models.dart';
 /// Mirrors the behaviour of the v2 prototype. Everything is local sample data
 /// for now; the methods here are where calls to the Raaey backend will go.
 class AppState extends ChangeNotifier {
-  AppState({Locale locale = const Locale('ar')}) : _locale = locale;
+  AppState({Locale locale = const Locale('ar'), AppMode mode = AppMode.caregiver})
+      : _locale = locale,
+        _mode = mode;
 
   static const toastDuration = Duration(milliseconds: 2600);
 
   Locale _locale;
-  AppMode _mode = AppMode.caregiver;
+  AppMode _mode;
   CareScreen _screen = CareScreen.home;
   bool _alertActive = false;
   AlertKind _alertKind = AlertKind.fall;

@@ -1,7 +1,7 @@
 # Raaey (راعي) — Flutter app
 
-The front end of Raaey: the **caregiver app** and the parent's **simple mode**,
-built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
+The front end of Raaey: two apps built from one codebase, the **caregiver app**
+and the parent's **simple app**, built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
 English available from Settings.
 
 Everything currently runs on **sample data** (`lib/data/sample_data.dart` and
@@ -31,10 +31,15 @@ Parent's simple mode
 - "Are you okay?" check after a possible fall, the spoken medicine reminder,
   confirmation screens, calling screen and "Ahmed knows".
 
-Demo controls — in debug and profile builds a small tab on the screen edge
-opens controls to switch between the caregiver and parent phones, change
-language, simulate a fall, send the medicine reminder and reset. They are
-hidden in release builds (`kShowDemoControls` in `lib/app.dart`).
+Each app has its own entry point:
+
+| App | Entry point | Run it |
+| --- | --- | --- |
+| Caregiver | `lib/main_caregiver.dart` | `flutter run` (or `-t lib/main_caregiver.dart`) |
+| Parent | `lib/main_parent.dart` | `flutter run -t lib/main_parent.dart` |
+
+Until the backend is connected the two apps don't talk to each other: "I need
+help" on the parent's phone does not yet reach the caregiver's phone.
 
 ## Getting started
 
@@ -47,7 +52,8 @@ The Android and iOS project folders are not committed yet. Generate them once
 cd app
 flutter create . --org com.raaey --project-name raaey --platforms=android,ios
 flutter pub get
-flutter run
+flutter run                           # caregiver app
+flutter run -t lib/main_parent.dart  # parent's app
 ```
 
 Then set the app name shown on the phone to **راعي**: `android:label` in
@@ -66,7 +72,9 @@ flutter test
 
 ```
 lib/
-  main.dart, app.dart        App entry, theme, locale, demo controls
+  main_caregiver.dart        Caregiver app entry (main.dart points here)
+  main_parent.dart           Parent's simple app entry
+  app.dart                   App shell, theme, locale, scroll behaviour
   theme/                     Colour tokens, shadows, Readex Pro text styles
   l10n/app_strings.dart      Every string in Arabic and English
   models/care_models.dart    Routine items, alerts, log entries…
@@ -75,7 +83,6 @@ lib/
   widgets/                   Shared building blocks (cards, rings, timeline…)
   features/caregiver/        Caregiver screens and sheets
   features/parent/           Parent's simple mode
-  features/demo/             Demo controls
 assets/
   fonts/                     Readex Pro (SIL Open Font License, see OFL.txt)
   brand/                     Approved Raaey logo files — never redraw or recolour

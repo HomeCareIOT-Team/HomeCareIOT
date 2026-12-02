@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../models/care_models.dart';
@@ -28,9 +31,26 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  DateTime _downAt = DateTime(0);
 
   void _setDown(bool value) {
     if (_down != value && mounted) setState(() => _down = value);
+  }
+
+  /// Shows the pressed look the moment a finger lands. The tap itself is only
+  /// confirmed once Flutter knows it isn't a scroll, which is too late for
+  /// feedback and made buttons feel slow.
+  void _press() {
+    _downAt = DateTime.now();
+    _setDown(true);
+  }
+
+  /// Keeps a quick tap's pressed look on screen long enough to be seen.
+  void _release() {
+    final held = DateTime.now().difference(_downAt);
+    const minimum = Duration(milliseconds: 90);
+    if (held >= minimum) return _setDown(false);
+    Future.delayed(minimum - held, () => _setDown(false));
   }
 
   @override
@@ -45,17 +65,21 @@ class _PressableState extends State<Pressable> {
       label: widget.semanticLabel,
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => _setDown(true) : null,
-          onTapUp: enabled ? (_) => _setDown(false) : null,
-          onTapCancel: enabled ? () => _setDown(false) : null,
-          onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _down && !reduceMotion ? widget.pressedScale : 1.0,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
-            child: widget.child,
+        child: Listener(
+          onPointerDown: enabled ? (_) => _press() : null,
+          onPointerUp: enabled ? (_) => _release() : null,
+          onPointerCancel: enabled ? (_) => _setDown(false) : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // The page started scrolling instead: drop the pressed look.
+            onTapCancel: enabled ? () => _setDown(false) : null,
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _down && !reduceMotion ? widget.pressedScale : 1.0,
+              duration: const Duration(milliseconds: 110),
+              curve: Curves.easeOut,
+              child: widget.child,
+            ),
           ),
         ),
       ),
@@ -531,6 +555,26 @@ class SheetHandle extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
       ),
+    );
+  }
+}
+
+/// Frosted-glass blur of whatever is behind [child].
+///
+/// Skipped on the web: there the blur is recomputed on every frame while the
+/// page scrolls underneath it, which makes scrolling stutter on phones.
+class Frosted extends StatelessWidget {
+  const Frosted({super.key, required this.sigma, required this.child});
+
+  final double sigma;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return child;
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+      child: child,
     );
   }
 }

@@ -1,5 +1,4 @@
-import 'dart:ui' show ImageFilter;
-
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
@@ -9,6 +8,7 @@ import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
+import '../../widgets/end_of_page.dart';
 import 'activity_screen.dart';
 import 'alerts_screen.dart';
 import 'devices_screen.dart';
@@ -20,6 +20,15 @@ import 'settings_screen.dart';
 /// The caregiver app: current screen, soft top wash and floating nav bar.
 class CaregiverShell extends StatelessWidget {
   const CaregiverShell({super.key});
+
+  /// The bottom-navigation tabs. They stay built while hidden, so switching
+  /// tabs is instant and each keeps its scroll position.
+  static const _tabs = [
+    CareScreen.home,
+    CareScreen.activity,
+    CareScreen.alerts,
+    CareScreen.devices
+  ];
 
   static Widget _screenFor(CareScreen screen) => switch (screen) {
         CareScreen.home => const HomeScreen(),
@@ -36,6 +45,7 @@ class CaregiverShell extends StatelessWidget {
     final state = AppScope.of(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    final subScreen = _tabs.contains(state.screen) ? null : state.screen;
 
     return Scaffold(
       backgroundColor: RaaeyColors.appBackground,
@@ -43,24 +53,24 @@ class CaregiverShell extends StatelessWidget {
         children: [
           const Positioned(top: 0, left: 0, right: 0, height: 440, child: _TopWash()),
           Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.015), end: Offset.zero)
-                      .animate(animation),
-                  child: child,
+            child: Offstage(
+              offstage: subScreen != null,
+              child: TickerMode(
+                enabled: subScreen == null,
+                child: IndexedStack(
+                  index: _tabs.indexOf(state.activeTab),
+                  children: [
+                    for (final tab in _tabs)
+                      TickerMode(enabled: tab == state.activeTab, child: _screenFor(tab)),
+                  ],
                 ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(state.screen),
-                child: _screenFor(state.screen),
               ),
             ),
           ),
+          if (subScreen != null)
+            Positioned.fill(
+              child: KeyedSubtree(key: ValueKey(subScreen), child: _screenFor(subScreen)),
+            ),
           Positioned(
             left: 12,
             right: 12,
@@ -132,18 +142,17 @@ class CareScreenScroll extends StatelessWidget {
         padding: EdgeInsets.only(bottom: 116 + bottomInset),
         children: [
           if (showTopBar) const CaregiverTopBar(),
-          Padding(
-            padding: padding,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) SizedBox(height: gap),
-                  children[i],
-                ],
-              ],
+          for (var i = 0; i < children.length; i++)
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                padding.left,
+                i == 0 ? padding.top : gap,
+                padding.right,
+                i == children.length - 1 ? padding.bottom : 0,
+              ),
+              child: children[i],
             ),
-          ),
+          const EndOfPage(),
         ],
       ),
     );
@@ -251,13 +260,13 @@ class _FloatingNavBar extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Frosted(
+          sigma: 22,
           child: Container(
             height: 70,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: const Color(0xCCFFFFFF),
+              color: kIsWeb ? const Color(0xF7FFFFFF) : const Color(0xCCFFFFFF),
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: const Color(0xE6FFFFFF)),
             ),
