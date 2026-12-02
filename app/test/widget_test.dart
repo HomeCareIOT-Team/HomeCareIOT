@@ -82,10 +82,12 @@ void main() {
     final before = state.routine.length;
 
     await tester.ensureVisible(find.text('Add to routine'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add to routine'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Vitamin D');
     await tester.ensureVisible(find.text('Save'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pump();
     await tester.pump(AppState.toastDuration + const Duration(seconds: 1));

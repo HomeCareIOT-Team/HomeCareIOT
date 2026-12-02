@@ -38,6 +38,7 @@ class _PressableState extends State<Pressable> {
     final enabled = widget.onTap != null;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return Semantics(
+      container: true,
       button: widget.toggled == null,
       toggled: widget.toggled,
       enabled: enabled,
