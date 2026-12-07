@@ -4,10 +4,16 @@ The front end of Raaey: two apps built from one codebase, the **caregiver app**
 and the parent's **simple app**, built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
 English available from Settings.
 
-Everything currently runs on **sample data** (`lib/data/sample_data.dart` and
-the methods in `lib/state/app_state.dart`). Those methods are where the calls to
-the Raaey backend (sensors, fall detection, routine and alert models in this
-repository) will go.
+Everything currently runs on **sample data**. All data goes through one
+interface, `RaaeyService` (`lib/data/raaey_service.dart`); connecting the Raaey
+backend (sensors, fall detection, routine and alert models in this repository)
+means writing one class that implements it. Until then `SampleRaaeyService`
+answers with `lib/data/sample_data.dart` and keeps the caregiver's routine
+changes on the phone between launches. The language picked in Settings is also
+remembered.
+
+While data loads the apps show a loading screen; when it can't load they show
+an offline or error screen with "Try again", and a failed save says so.
 
 ## What's included
 
@@ -78,7 +84,7 @@ lib/
   theme/                     Colour tokens, shadows, Readex Pro text styles
   l10n/app_strings.dart      Every string in Arabic and English
   models/care_models.dart    Routine items, alerts, log entries…
-  data/sample_data.dart      Sample routine and sleep data
+  data/                      RaaeyService (backend interface), sample service, saved settings
   state/                     AppState (all behaviour) and presenters
   widgets/                   Shared building blocks (cards, rings, timeline…)
   features/caregiver/        Caregiver screens and sheets

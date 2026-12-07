@@ -96,6 +96,7 @@ TimelineItem _fromLog(LogEntry e, AppStrings s) {
       ToastKind.familyNotified => (s.logFamily, Icons.forum_rounded),
       ToastKind.routineSaved => (s.toastRoutineSaved, Icons.event_repeat_rounded),
       ToastKind.routineDeleted => (s.toastRoutineDeleted, Icons.delete_rounded),
+      ToastKind.saveFailed => (s.toastSaveFailed, Icons.cloud_off_rounded),
     };
 
 /// Icon and tint colours for a routine type.

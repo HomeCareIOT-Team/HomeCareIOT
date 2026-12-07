@@ -7,6 +7,7 @@ import 'l10n/app_strings.dart';
 import 'models/care_models.dart';
 import 'state/app_state.dart';
 import 'theme/raaey_theme.dart';
+import 'widgets/load_gate.dart';
 import 'widgets/toast_overlay.dart';
 
 /// One of the two Raaey apps: the caregiver app ([AppMode.caregiver]) or the
@@ -33,6 +34,7 @@ class _RaaeyAppState extends State<RaaeyApp> {
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
+    if (_state.status == LoadStatus.loading) _state.load();
   }
 
   /// Screens listen to [AppScope] themselves; the app around them only needs
@@ -98,7 +100,8 @@ class CaregiverRoot extends StatelessWidget {
   const CaregiverRoot({super.key});
 
   @override
-  Widget build(BuildContext context) => const _BackHandler(child: CaregiverShell());
+  Widget build(BuildContext context) =>
+      const LoadGate(child: _BackHandler(child: CaregiverShell()));
 }
 
 /// The parent's simple app's root screen.
@@ -106,7 +109,8 @@ class ParentRoot extends StatelessWidget {
   const ParentRoot({super.key});
 
   @override
-  Widget build(BuildContext context) => const _BackHandler(child: ParentShell());
+  Widget build(BuildContext context) =>
+      const LoadGate(large: true, child: _BackHandler(child: ParentShell()));
 }
 
 /// Lets the system back button move back within the app before leaving it.
