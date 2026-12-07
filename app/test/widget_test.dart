@@ -262,4 +262,20 @@ void main() {
     expect(state.linked, isTrue);
     expect(find.text('كلّمي أحمد'), findsOneWidget);
   });
+
+  testWidgets("Mom's centred screens fill the phone instead of shrinking into a corner",
+      (tester) async {
+    final state = await pumpApp(tester, mode: AppMode.parent, locale: const Locale('en'));
+    final screenWidth = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+
+    state.parentCallAhmed();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Ahmed').last).dx, moreOrLessEquals(screenWidth / 2, epsilon: 1));
+
+    state.parentBack();
+    state.parentAskForHelp();
+    await tester.pumpAndSettle();
+    final scaffold = tester.getRect(find.byType(Scaffold).last);
+    expect(scaffold.width, screenWidth);
+  });
 }
