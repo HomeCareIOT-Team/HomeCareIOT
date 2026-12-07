@@ -8,3 +8,4 @@ ADL[[:space:]]MERGED/** filter=lfs diff=lfs merge=lfs -text
 FALL[[:space:]]MERGED/** filter=lfs diff=lfs merge=lfs -text
 fall[[:space:]]detection[[:space:]]data1/ADL[[:space:]]MERGED/** filter=lfs diff=lfs merge=lfs -text
 fall[[:space:]]detection[[:space:]]data1/FALL[[:space:]]MERGED/** filter=lfs diff=lfs merge=lfs -text
+routine_notebooks/outputs/HomeCareIOT_colab_training_bundle.zip filter=lfs diff=lfs merge=lfs -text
