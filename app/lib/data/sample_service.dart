@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,6 +38,36 @@ class SampleRaaeyService implements RaaeyService {
       routine = List.of(SampleData.routine);
     }
     return CareData(routine: routine);
+  }
+
+  /// Until the backend sends real texts, every code works except this one,
+  /// which shows what a wrong code looks like.
+  static const wrongCode = '000000';
+
+  @override
+  Future<void> sendSignInCode(String phone) => _wait();
+
+  @override
+  Future<void> verifySignInCode(String phone, String code) async {
+    await _wait();
+    if (code == wrongCode) throw const ServiceException(ServiceProblem.wrongCode);
+  }
+
+  @override
+  Future<String> createLinkCode() async {
+    await _wait();
+    return (100000 + Random().nextInt(900000)).toString();
+  }
+
+  @override
+  Future<void> linkWithCode(String code) async {
+    await _wait();
+    if (code == wrongCode) throw const ServiceException(ServiceProblem.wrongCode);
+  }
+
+  Future<void> _wait() async {
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    if (problem != null) throw ServiceException(problem!);
   }
 
   @override

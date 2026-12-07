@@ -37,6 +37,13 @@ Parent's simple mode
 - "Are you okay?" check after a possible fall, the spoken medicine reminder,
   confirmation screens, calling screen and "Ahmed knows".
 
+**First launch.** The caregiver signs in with a mobile number and a code sent by
+SMS, then sees a one-time code to type on Mom's phone (shown again any time
+from Settings → Mom's phone; Settings also has Sign out). Mom's app asks for
+that code once, then always opens straight to her home screen. Until the
+backend sends real texts, every code is accepted except `000000`, which shows
+the "wrong code" message.
+
 Each app has its own entry point:
 
 | App | Entry point | Run it |
