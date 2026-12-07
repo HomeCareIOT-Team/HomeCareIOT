@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/raaey_colors.dart';
+
 import '../l10n/app_strings.dart';
 import '../state/app_state.dart';
 import '../state/presenters.dart';
@@ -65,14 +67,14 @@ class _ToastPill extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
+          boxShadow: webShadows(const [
             BoxShadow(
               color: Color(0x8C081224),
               offset: Offset(0, 18),
               blurRadius: 36,
               spreadRadius: -12,
             ),
-          ],
+          ]),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),

@@ -56,10 +56,10 @@ class _AlertSheetState extends State<AlertSheet> {
 
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
-        boxShadow: RaaeyShadows.sheet,
+        boxShadow: webShadows(RaaeyShadows.sheet),
       ),
       child: SafeArea(
         top: false,
@@ -131,9 +131,9 @@ class _Detail extends StatelessWidget {
             decoration: BoxDecoration(
               color: RaaeyColors.criticalTint,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
+              boxShadow: webShadows(const [
                 BoxShadow(color: RaaeyColors.criticalRing, spreadRadius: 6),
-              ],
+              ]),
             ),
             child: const Icon(Icons.warning_rounded, size: 28, color: RaaeyColors.critical),
           ),
@@ -377,21 +377,21 @@ class SuccessBadge extends StatelessWidget {
               width: core,
               height: core,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [RaaeyColors.emeraldBright, RaaeyColors.emeraldDark],
                 ),
-                boxShadow: [
+                boxShadow: webShadows([
                   BoxShadow(
                     color: Color(0xA6188463),
                     offset: Offset(0, 12),
                     blurRadius: 24,
                     spreadRadius: -10,
                   ),
-                ],
+                ]),
               ),
               child: Icon(Icons.check_rounded, size: iconSize, color: Colors.white),
             ),

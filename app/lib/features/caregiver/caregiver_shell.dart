@@ -198,7 +198,7 @@ class CaregiverTopBar extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0x14172338)),
-                      boxShadow: RaaeyShadows.button,
+                      boxShadow: webShadows(RaaeyShadows.button),
                     ),
                     child: const Icon(Icons.person_rounded, size: 22, color: RaaeyColors.navy),
                   ),
@@ -243,7 +243,7 @@ class _FloatingNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        boxShadow: const [
+        boxShadow: webShadows(const [
           BoxShadow(
             color: Color(0x61172338),
             offset: Offset(0, 20),
@@ -256,7 +256,7 @@ class _FloatingNavBar extends StatelessWidget {
             blurRadius: 8,
             spreadRadius: -2,
           ),
-        ],
+        ]),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
