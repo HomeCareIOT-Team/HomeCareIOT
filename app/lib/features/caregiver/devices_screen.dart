@@ -99,14 +99,6 @@ class _PrivacyCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26),
-          boxShadow: webShadows(const [
-            BoxShadow(
-              color: Color(0x991F9E7A),
-              offset: Offset(0, 16),
-              blurRadius: 30,
-              spreadRadius: -22,
-            ),
-          ]),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
@@ -141,14 +133,6 @@ class _PrivacyCard extends StatelessWidget {
                         iconSize: 25,
                         background: Colors.white,
                         foreground: RaaeyColors.emerald,
-                        shadows: [
-                          BoxShadow(
-                            color: Color(0x991F9E7A),
-                            offset: Offset(0, 8),
-                            blurRadius: 16,
-                            spreadRadius: -10,
-                          ),
-                        ],
                       ),
                       const SizedBox(width: 14),
                       Expanded(

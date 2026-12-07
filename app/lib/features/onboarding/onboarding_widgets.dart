@@ -200,7 +200,6 @@ class _PrimaryButton extends StatelessWidget {
           height: large ? 64 : 56,
           fontSize: large ? 18 : 15.5,
           icon: null,
-          shadows: enabled ? RaaeyShadows.button : null,
         ),
       ),
     ).withSpinner(busy);

@@ -30,7 +30,6 @@ class HeroSurface extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: webShadows(navy ? RaaeyShadows.heroNavy : RaaeyShadows.heroCritical),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),

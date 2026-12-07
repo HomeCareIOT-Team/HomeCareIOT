@@ -67,14 +67,6 @@ class _ToastPill extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          boxShadow: webShadows(const [
-            BoxShadow(
-              color: Color(0x8C081224),
-              offset: Offset(0, 18),
-              blurRadius: 36,
-              spreadRadius: -12,
-            ),
-          ]),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),

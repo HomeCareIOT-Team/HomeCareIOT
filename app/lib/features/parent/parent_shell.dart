@@ -225,14 +225,6 @@ class _MedicineCard extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: RaaeyColors.parentCardBorder),
-            boxShadow: webShadows(const [
-              BoxShadow(
-                color: Color(0x73785A28),
-                offset: Offset(0, 16),
-                blurRadius: 32,
-                spreadRadius: -22,
-              ),
-            ]),
           ),
           child: Row(
             children: [
@@ -301,14 +293,6 @@ class _EmergencyKey extends StatelessWidget {
           color: const Color(0xD9FFFFFF),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: RaaeyColors.parentChipBorder),
-          boxShadow: webShadows(const [
-            BoxShadow(
-              color: Color(0x80785A28),
-              offset: Offset(0, 8),
-              blurRadius: 18,
-              spreadRadius: -14,
-            ),
-          ]),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -370,9 +354,6 @@ class _BigButton extends StatelessWidget {
             end: const Alignment(0.27, 1),
             colors: gradient,
           ),
-          boxShadow: webShadows([
-            BoxShadow(color: shadow, offset: const Offset(0, 18), blurRadius: 34, spreadRadius: -16),
-          ]),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -435,14 +416,6 @@ class _OutlineBigButton extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: borderColor, width: borderWidth),
-          boxShadow: webShadows(const [
-            BoxShadow(
-              color: Color(0x80785A28),
-              offset: Offset(0, 12),
-              blurRadius: 26,
-              spreadRadius: -18,
-            ),
-          ]),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -743,21 +716,13 @@ class _Calling extends StatelessWidget {
             width: 88,
             height: 88,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [RaaeyColors.criticalBright, RaaeyColors.criticalDeep],
               ),
-              boxShadow: webShadows([
-                BoxShadow(
-                  color: Color(0xB3A31E2D),
-                  offset: Offset(0, 18),
-                  blurRadius: 32,
-                  spreadRadius: -12,
-                ),
-              ]),
             ),
             child: const Icon(Icons.call_end_rounded, size: 40, color: Colors.white),
           ),
@@ -835,9 +800,6 @@ class _GradientCircle extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: colors,
         ),
-        boxShadow: webShadows([
-          BoxShadow(color: shadow, offset: const Offset(0, 18), blurRadius: 34, spreadRadius: -14),
-        ]),
       ),
       child: Icon(icon, size: iconSize, color: Colors.white),
     );

@@ -153,10 +153,9 @@ class _RoutineEditorSheetState extends State<RoutineEditorSheet> {
       padding: EdgeInsets.only(bottom: keyboard),
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.92),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
-          boxShadow: webShadows(RaaeyShadows.sheet),
         ),
         child: SafeArea(
           top: false,
@@ -247,14 +246,6 @@ class _RoutineEditorSheetState extends State<RoutineEditorSheet> {
                               radius: 13,
                               iconSize: 21,
                               background: Colors.white,
-                              shadows: [
-                                BoxShadow(
-                                  color: Color(0x4D172338),
-                                  offset: Offset(0, 4),
-                                  blurRadius: 10,
-                                  spreadRadius: -6,
-                                ),
-                              ],
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -278,14 +269,6 @@ class _RoutineEditorSheetState extends State<RoutineEditorSheet> {
                       label: s.routineSave,
                       onTap: () => _save(s),
                       background: RaaeyColors.navy,
-                      shadows: const [
-                        BoxShadow(
-                          color: Color(0x9913294B),
-                          offset: Offset(0, 12),
-                          blurRadius: 24,
-                          spreadRadius: -12,
-                        ),
-                      ],
                     ),
                     if (widget.editingId != null) ...[
                       const SizedBox(height: 6),
@@ -315,7 +298,6 @@ class _RoutineEditorSheetState extends State<RoutineEditorSheet> {
                   background: RaaeyColors.appBackground,
                   foreground: RaaeyColors.inkSecondary,
                   border: null,
-                  shadows: null,
                 ),
               ),
             ],
@@ -411,16 +393,6 @@ class _TypeButton extends StatelessWidget {
               color: selected ? RaaeyColors.navy : RaaeyColors.warmBorder,
               width: 1.5,
             ),
-            boxShadow: webShadows(selected
-                ? const [
-                    BoxShadow(
-                      color: Color(0x9913294B),
-                      offset: Offset(0, 10),
-                      blurRadius: 20,
-                      spreadRadius: -10,
-                    ),
-                  ]
-                : null),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -571,14 +543,6 @@ class _TimeWheels extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(color: RaaeyColors.warmBorder),
-                  boxShadow: webShadows(const [
-                    BoxShadow(
-                      color: Color(0x4D172338),
-                      offset: Offset(0, 6),
-                      blurRadius: 16,
-                      spreadRadius: -10,
-                    ),
-                  ]),
                 ),
               ),
               Row(

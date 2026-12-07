@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 /// Raaey colour tokens.
@@ -95,69 +94,3 @@ abstract final class RaaeyColors {
   static const liveTileTop = Color(0xFF162E52);
   static const liveTileBottom = Color(0xFF0C1C36);
 }
-
-/// Shared shadows.
-abstract final class RaaeyShadows {
-  static const card = [
-    BoxShadow(color: Color(0x0A172338), offset: Offset(0, 1), blurRadius: 2),
-    BoxShadow(
-      color: Color(0x47172338),
-      offset: Offset(0, 12),
-      blurRadius: 28,
-      spreadRadius: -20,
-    ),
-  ];
-
-  static const button = [
-    BoxShadow(color: Color(0x0F172338), offset: Offset(0, 1), blurRadius: 2),
-    BoxShadow(
-      color: Color(0x4D172338),
-      offset: Offset(0, 8),
-      blurRadius: 18,
-      spreadRadius: -10,
-    ),
-  ];
-
-  static const heroNavy = [
-    BoxShadow(
-      color: Color(0x990C1D38),
-      offset: Offset(0, 26),
-      blurRadius: 50,
-      spreadRadius: -22,
-    ),
-    BoxShadow(
-      color: Color(0x590C1D38),
-      offset: Offset(0, 8),
-      blurRadius: 16,
-      spreadRadius: -10,
-    ),
-  ];
-
-  static const heroCritical = [
-    BoxShadow(
-      color: Color(0xA68A1724),
-      offset: Offset(0, 26),
-      blurRadius: 50,
-      spreadRadius: -22,
-    ),
-  ];
-
-  static const sheet = [
-    BoxShadow(
-      color: Color(0x73081224),
-      offset: Offset(0, -24),
-      blurRadius: 60,
-      spreadRadius: -24,
-    ),
-  ];
-}
-
-/// Shadows as drawn on screen: unchanged in the installed apps, none on the
-/// web.
-///
-/// Measured on an iPhone, the blurred shadows took about 10 ms of every
-/// frame in the browser (a frame has 16.7 ms), which made scrolling stutter,
-/// and imitations without blur didn't look right. Cards keep their hairline
-/// border, so they stay distinct without a shadow. Native builds draw real
-/// blurs cheaply on the GPU, so they keep them.
-List<BoxShadow>? webShadows(List<BoxShadow>? shadows) => kIsWeb ? null : shadows;
