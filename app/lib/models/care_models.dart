@@ -140,7 +140,7 @@ class LogEntry {
   final int? routineMinutes;
 }
 
-enum ToastKind { calling, reminderSent, familyNotified, routineSaved, routineDeleted }
+enum ToastKind { calling, reminderSent, familyNotified, routineSaved, routineDeleted, saveFailed }
 
 class ToastMessage {
   const ToastMessage(this.kind, this.id, {this.target});

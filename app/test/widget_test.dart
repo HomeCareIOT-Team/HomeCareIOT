@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raaey/app.dart';
+import 'package:raaey/data/raaey_service.dart';
+import 'package:raaey/data/sample_service.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pumps the app on a phone-sized screen with animations reduced, so the
 /// looping decorations (pulses, ripples) stop and frames can settle.
@@ -10,6 +13,7 @@ Future<AppState> pumpApp(
   WidgetTester tester, {
   Locale locale = const Locale('ar'),
   AppMode mode = AppMode.caregiver,
+  ServiceProblem? problem,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -18,7 +22,12 @@ Future<AppState> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
-  final state = AppState(locale: locale, mode: mode);
+  SharedPreferences.setMockInitialValues({});
+  final state = AppState(
+    locale: locale,
+    mode: mode,
+    service: SampleRaaeyService(delay: Duration.zero, problem: problem),
+  );
   addTearDown(state.dispose);
   await tester.pumpWidget(RaaeyApp(mode: mode, state: state));
   await tester.pumpAndSettle();
@@ -166,5 +175,17 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
     expect(scale(), 1);
+  });
+
+  testWidgets('shows the offline screen and recovers with Try again', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'), problem: ServiceProblem.offline);
+    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(state.status, LoadStatus.offline);
+  });
+
+  testWidgets('shows the error screen when loading fails', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'), problem: ServiceProblem.failed);
+    expect(find.text('Something went wrong'), findsOneWidget);
   });
 }
