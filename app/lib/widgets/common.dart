@@ -97,7 +97,6 @@ class RaaeyCard extends StatelessWidget {
     this.color = RaaeyColors.surface,
     this.gradient,
     this.border,
-    this.shadows = RaaeyShadows.card,
     this.onTap,
     this.semanticLabel,
   });
@@ -108,7 +107,6 @@ class RaaeyCard extends StatelessWidget {
   final Color color;
   final Gradient? gradient;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
   final VoidCallback? onTap;
   final String? semanticLabel;
 
@@ -122,7 +120,6 @@ class RaaeyCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: RaaeyColors.hairline),
-        boxShadow: webShadows(shadows),
       ),
       child: child,
     );
@@ -143,7 +140,6 @@ class IconTile extends StatelessWidget {
     this.foreground = RaaeyColors.navy,
     this.circle = false,
     this.border,
-    this.shadows,
   });
 
   final IconData icon;
@@ -154,7 +150,6 @@ class IconTile extends StatelessWidget {
   final Color foreground;
   final bool circle;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -167,7 +162,6 @@ class IconTile extends StatelessWidget {
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(radius),
         border: border,
-        boxShadow: webShadows(shadows),
       ),
       child: Icon(icon, size: iconSize, color: foreground),
     );
@@ -252,7 +246,6 @@ class CircleIconButton extends StatelessWidget {
     this.background = RaaeyColors.surface,
     this.foreground = RaaeyColors.navy,
     this.border = const Border.fromBorderSide(BorderSide(color: Color(0x14172338))),
-    this.shadows = RaaeyShadows.button,
   });
 
   final IconData icon;
@@ -263,7 +256,6 @@ class CircleIconButton extends StatelessWidget {
   final Color background;
   final Color foreground;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -278,7 +270,6 @@ class CircleIconButton extends StatelessWidget {
           color: background,
           shape: BoxShape.circle,
           border: border,
-          boxShadow: webShadows(shadows),
         ),
         child: Icon(icon, size: iconSize, color: foreground),
       ),
@@ -347,13 +338,9 @@ class RaaeySwitch extends StatelessWidget {
         child: Container(
           width: 24,
           height: 24,
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
-            boxShadow: webShadows([
-              BoxShadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 3),
-              BoxShadow(color: Color(0x1A000000), offset: Offset(0, 3), blurRadius: 8),
-            ]),
           ),
         ),
       ),
@@ -417,7 +404,6 @@ class ActionButton extends StatelessWidget {
     this.radius = 18,
     this.fontSize = 15.5,
     this.iconSize = 21,
-    this.shadows,
   });
 
   final String label;
@@ -431,7 +417,6 @@ class ActionButton extends StatelessWidget {
   final double radius;
   final double fontSize;
   final double iconSize;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +431,6 @@ class ActionButton extends StatelessWidget {
           gradient: gradient,
           borderRadius: BorderRadius.circular(radius),
           border: borderColor == null ? null : Border.all(color: borderColor!, width: 1.5),
-          boxShadow: webShadows(shadows),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

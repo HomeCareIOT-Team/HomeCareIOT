@@ -192,14 +192,6 @@ class _AlertHero extends StatelessWidget {
                 background: Colors.white,
                 foreground: RaaeyColors.criticalDeep,
                 fontSize: 16,
-                shadows: const [
-                  BoxShadow(
-                    color: Color(0x66000000),
-                    offset: Offset(0, 10),
-                    blurRadius: 22,
-                    spreadRadius: -10,
-                  ),
-                ],
               ),
             ],
           ),
@@ -228,14 +220,6 @@ class _MedicineStrip extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [RaaeyColors.amberSurfaceTop, RaaeyColors.amberSurfaceBottom],
         ),
-        boxShadow: webShadows(const [
-          BoxShadow(
-            color: Color(0x809A5B00),
-            offset: Offset(0, 12),
-            blurRadius: 26,
-            spreadRadius: -20,
-          ),
-        ]),
       ),
       child: Row(
         children: [
@@ -268,16 +252,6 @@ class _MedicineStrip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: sent ? RaaeyColors.emeraldTint : RaaeyColors.navy,
                 borderRadius: BorderRadius.circular(14),
-                boxShadow: webShadows(sent
-                    ? null
-                    : const [
-                        BoxShadow(
-                          color: Color(0x9913294B),
-                          offset: Offset(0, 8),
-                          blurRadius: 16,
-                          spreadRadius: -8,
-                        ),
-                      ]),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -360,14 +334,6 @@ class _LiveRoomTile extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          boxShadow: webShadows(const [
-            BoxShadow(
-              color: Color(0xB30C1C36),
-              offset: Offset(0, 20),
-              blurRadius: 38,
-              spreadRadius: -22,
-            ),
-          ]),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(24),

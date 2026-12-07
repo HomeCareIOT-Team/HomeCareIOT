@@ -198,7 +198,6 @@ class CaregiverTopBar extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                       border: Border.all(color: const Color(0x14172338)),
-                      boxShadow: webShadows(RaaeyShadows.button),
                     ),
                     child: const Icon(Icons.person_rounded, size: 22, color: RaaeyColors.navy),
                   ),
@@ -243,20 +242,6 @@ class _FloatingNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
-        boxShadow: webShadows(const [
-          BoxShadow(
-            color: Color(0x61172338),
-            offset: Offset(0, 20),
-            blurRadius: 40,
-            spreadRadius: -16,
-          ),
-          BoxShadow(
-            color: Color(0x14172338),
-            offset: Offset(0, 2),
-            blurRadius: 8,
-            spreadRadius: -2,
-          ),
-        ]),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
@@ -268,10 +253,8 @@ class _FloatingNavBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: kIsWeb ? const Color(0xF7FFFFFF) : const Color(0xCCFFFFFF),
               borderRadius: BorderRadius.circular(26),
-              // Without its shadow on the web, the bar needs a visible edge.
-              border: Border.all(
-                color: kIsWeb ? RaaeyColors.hairline : const Color(0xE6FFFFFF),
-              ),
+              // No shadow, so the bar needs a visible edge over the content.
+              border: Border.all(color: RaaeyColors.hairline),
             ),
             child: Row(
               children: [
