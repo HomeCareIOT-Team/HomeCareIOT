@@ -52,6 +52,12 @@ class ParentShell extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 240),
               switchInCurve: Curves.easeOutCubic,
+              // Every screen fills the whole phone, so centred screens (calling,
+              // help sent…) sit in the middle instead of shrinking into a corner.
+              layoutBuilder: (current, previous) => Stack(
+                fit: StackFit.expand,
+                children: [...previous, if (current != null) current],
+              ),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
