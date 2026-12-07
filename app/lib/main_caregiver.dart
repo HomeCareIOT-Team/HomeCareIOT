@@ -11,5 +11,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final locale = await LocalSettings.loadLocale();
-  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('ar'))));
+  final signedIn = await LocalSettings.loadSignedIn();
+  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('ar'), signedIn: signedIn)));
 }

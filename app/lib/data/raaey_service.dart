@@ -15,6 +15,20 @@ abstract class RaaeyService {
   ///
   /// Throws a [ServiceException] when it can't.
   Future<void> saveRoutine(List<RoutineItem> routine);
+
+  /// Texts a sign-in code to the caregiver's mobile number.
+  Future<void> sendSignInCode(String phone);
+
+  /// Checks the code texted to [phone]. Throws a [ServiceException] with
+  /// [ServiceProblem.wrongCode] when it doesn't match.
+  Future<void> verifySignInCode(String phone, String code);
+
+  /// A one-time code the caregiver shows so Mom's phone can be linked.
+  Future<String> createLinkCode();
+
+  /// Links Mom's phone to the caregiver who showed [code]. Throws a
+  /// [ServiceException] with [ServiceProblem.wrongCode] when it doesn't match.
+  Future<void> linkWithCode(String code);
 }
 
 /// What the apps load when they open.
@@ -31,6 +45,9 @@ enum ServiceProblem {
 
   /// The backend couldn't be reached or answered with an error.
   failed,
+
+  /// A sign-in or linking code didn't match.
+  wrongCode,
 }
 
 class ServiceException implements Exception {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/caregiver/caregiver_shell.dart';
+import 'features/onboarding/caregiver_onboarding.dart';
+import 'features/onboarding/parent_linking.dart';
 import 'features/parent/parent_shell.dart';
 import 'l10n/app_strings.dart';
 import 'models/care_models.dart';
@@ -95,22 +97,25 @@ class RaaeyScrollBehavior extends MaterialScrollBehavior {
       child;
 }
 
-/// The caregiver app's root screen.
+/// The caregiver app's root screen: sign-in on first launch, then the app.
 class CaregiverRoot extends StatelessWidget {
   const CaregiverRoot({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const LoadGate(child: _BackHandler(child: CaregiverShell()));
+  Widget build(BuildContext context) => AppScope.of(context).signedIn
+      ? const LoadGate(child: _BackHandler(child: CaregiverShell()))
+      : const CaregiverOnboarding();
 }
 
-/// The parent's simple app's root screen.
+/// The parent's simple app's root screen: linking on first launch, then the
+/// app.
 class ParentRoot extends StatelessWidget {
   const ParentRoot({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const LoadGate(large: true, child: _BackHandler(child: ParentShell()));
+  Widget build(BuildContext context) => AppScope.of(context).linked
+      ? const LoadGate(large: true, child: _BackHandler(child: ParentShell()))
+      : const ParentLinking();
 }
 
 /// Lets the system back button move back within the app before leaving it.

@@ -14,6 +14,7 @@ Future<AppState> pumpApp(
   Locale locale = const Locale('ar'),
   AppMode mode = AppMode.caregiver,
   ServiceProblem? problem,
+  bool onboarded = true,
 }) async {
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -27,6 +28,8 @@ Future<AppState> pumpApp(
     locale: locale,
     mode: mode,
     service: SampleRaaeyService(delay: Duration.zero, problem: problem),
+    signedIn: onboarded,
+    linked: onboarded,
   );
   addTearDown(state.dispose);
   await tester.pumpWidget(RaaeyApp(mode: mode, state: state));
@@ -187,5 +190,76 @@ void main() {
   testWidgets('shows the error screen when loading fails', (tester) async {
     await pumpApp(tester, locale: const Locale('en'), problem: ServiceProblem.failed);
     expect(find.text('Something went wrong'), findsOneWidget);
+  });
+
+  group('caregiver sign-in', () {
+    testWidgets('number, code, then the code for Mom\'s phone', (tester) async {
+      final state = await pumpApp(tester, locale: const Locale('en'), onboarded: false);
+      expect(find.text('Get started'), findsOneWidget);
+
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '123');
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter an Egyptian mobile number, like 10 1234 5678.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '010 1234 5678');
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+      expect(find.text('We sent a 6-digit code to'), findsOneWidget);
+      expect(find.bySemanticsLabel('+20 10 1234 5678'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '000000');
+      await tester.pumpAndSettle();
+      expect(find.text("That code isn't right. Check the message and try again."), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '482913');
+      await tester.pumpAndSettle();
+      expect(find.text("Link Mom's phone"), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^\d{3} \d{3}$')), findsOneWidget);
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(state.signedIn, isTrue);
+      expect(find.text('Mom is doing well'), findsOneWidget);
+      expect((await SharedPreferences.getInstance()).getBool('raaey.signedIn'), isTrue);
+      // Let the resend countdown finish so no timer outlives the test.
+      await tester.pump(const Duration(seconds: 31));
+    });
+
+    testWidgets('signing out from Settings returns to the welcome screen', (tester) async {
+      final state = await pumpApp(tester, locale: const Locale('en'));
+      state.go(CareScreen.settings);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign out of Raaey?'), findsOneWidget);
+
+      await tester.tap(find.text('Sign out').last);
+      await tester.pumpAndSettle();
+      expect(state.signedIn, isFalse);
+      expect(find.text('Get started'), findsOneWidget);
+    });
+  });
+
+  testWidgets("Mom's phone is linked once with the code", (tester) async {
+    final state = await pumpApp(tester, mode: AppMode.parent, onboarded: false);
+    expect(find.text('أهلاً يا ماما'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.pumpAndSettle();
+    expect(find.text('الكود ده مش صح. اطلبي الكود تاني.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '٤٨٢٩١٣');
+    await tester.pumpAndSettle();
+    expect(find.text('متصلة بأحمد'), findsOneWidget);
+
+    await tester.tap(find.text('يلا'));
+    await tester.pumpAndSettle();
+    expect(state.linked, isTrue);
+    expect(find.text('كلّمي أحمد'), findsOneWidget);
   });
 }

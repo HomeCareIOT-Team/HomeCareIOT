@@ -21,8 +21,12 @@ class AppState extends ChangeNotifier {
     Locale locale = const Locale('ar'),
     AppMode mode = AppMode.caregiver,
     RaaeyService? service,
+    bool signedIn = false,
+    bool linked = false,
   })  : _locale = locale,
         _mode = mode,
+        _signedIn = signedIn,
+        _linked = linked,
         service = service ?? SampleRaaeyService();
 
   final RaaeyService service;
@@ -41,6 +45,8 @@ class AppState extends ChangeNotifier {
   bool _reminderSent = false;
   ReminderOutcome? _reminderOutcome;
   LoadStatus _status = LoadStatus.loading;
+  bool _signedIn;
+  bool _linked;
   List<RoutineItem> _routine = const [];
   final List<LogEntry> _log = [];
   ToastMessage? _toast;
@@ -50,6 +56,12 @@ class AppState extends ChangeNotifier {
   int _resetGeneration = 0;
 
   LoadStatus get status => _status;
+
+  /// Caregiver app: whether the caregiver has signed in on this phone.
+  bool get signedIn => _signedIn;
+
+  /// Mom's app: whether this phone has been linked to a caregiver.
+  bool get linked => _linked;
   Locale get locale => _locale;
   bool get isArabic => _locale.languageCode == 'ar';
   AppMode get mode => _mode;
@@ -142,6 +154,27 @@ class AppState extends ChangeNotifier {
     } on ServiceException {
       _showToast(ToastKind.saveFailed);
     }
+  }
+
+  // ------------------------------------------------------------ account
+
+  void finishSignIn() {
+    _signedIn = true;
+    LocalSettings.saveSignedIn(true);
+    notifyListeners();
+  }
+
+  void signOut() {
+    _signedIn = false;
+    _screen = CareScreen.home;
+    LocalSettings.saveSignedIn(false);
+    notifyListeners();
+  }
+
+  void finishLinking() {
+    _linked = true;
+    LocalSettings.saveLinked(true);
+    notifyListeners();
   }
 
   // ---------------------------------------------------------------- settings
