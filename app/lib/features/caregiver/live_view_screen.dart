@@ -80,14 +80,14 @@ class _CameraFeed extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        boxShadow: const [
+        boxShadow: webShadows(const [
           BoxShadow(
             color: Color(0xBF071226),
             offset: Offset(0, 26),
             blurRadius: 50,
             spreadRadius: -26,
           ),
-        ],
+        ]),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 /// Raaey colour tokens.
@@ -148,5 +149,30 @@ abstract final class RaaeyShadows {
       blurRadius: 60,
       spreadRadius: -24,
     ),
+  ];
+}
+
+/// Shadows as drawn on screen: unchanged in the installed apps; on the web,
+/// each blurred shadow becomes a few stacked sharp-edged layers.
+///
+/// Measured on an iPhone, the blurred shadows took about 10 ms of every
+/// frame in the browser (a frame has 16.7 ms), which made scrolling stutter.
+/// Stacked layers keep the soft look and cost a fraction of that. Native
+/// builds draw real blurs cheaply on the GPU, so they keep them.
+List<BoxShadow>? webShadows(List<BoxShadow>? shadows) {
+  if (!kIsWeb || shadows == null) return shadows;
+  const layers = 4;
+  return [
+    for (final s in shadows)
+      if (s.blurRadius <= 0)
+        s
+      else
+        for (var i = 0; i < layers; i++)
+          BoxShadow(
+            color: s.color.withValues(alpha: s.color.a / layers),
+            offset: s.offset,
+            // From the outer edge of the blur (faintest) inwards.
+            spreadRadius: s.spreadRadius + s.blurRadius * (0.5 - (i + 0.5) / layers),
+          ),
   ];
 }
