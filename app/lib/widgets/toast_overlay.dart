@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/raaey_colors.dart';
-
 import '../l10n/app_strings.dart';
 import '../state/app_state.dart';
 import '../state/presenters.dart';
