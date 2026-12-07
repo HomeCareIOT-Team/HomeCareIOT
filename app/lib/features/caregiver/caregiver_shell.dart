@@ -268,7 +268,10 @@ class _FloatingNavBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: kIsWeb ? const Color(0xF7FFFFFF) : const Color(0xCCFFFFFF),
               borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: const Color(0xE6FFFFFF)),
+              // Without its shadow on the web, the bar needs a visible edge.
+              border: Border.all(
+                color: kIsWeb ? RaaeyColors.hairline : const Color(0xE6FFFFFF),
+              ),
             ),
             child: Row(
               children: [
