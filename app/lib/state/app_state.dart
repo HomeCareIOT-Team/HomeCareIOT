@@ -36,6 +36,7 @@ class AppState extends ChangeNotifier {
   Locale _locale;
   AppMode _mode;
   CareScreen _screen = CareScreen.home;
+  int _screenVisits = 0;
   bool _alertActive = false;
   AlertKind _alertKind = AlertKind.fall;
   bool _cameraOn = true;
@@ -66,6 +67,10 @@ class AppState extends ChangeNotifier {
   bool get isArabic => _locale.languageCode == 'ar';
   AppMode get mode => _mode;
   CareScreen get screen => _screen;
+
+  /// Goes up each time a different screen is opened, so screens can replay
+  /// their entrance animations.
+  int get screenVisits => _screenVisits;
   bool get alertActive => _alertActive;
   AlertKind get alertKind => _alertKind;
   bool get isFall => _alertKind == AlertKind.fall;
@@ -200,6 +205,7 @@ class AppState extends ChangeNotifier {
   void go(CareScreen screen) {
     if (screen == _screen) return;
     _screen = screen;
+    _screenVisits++;
     notifyListeners();
   }
 

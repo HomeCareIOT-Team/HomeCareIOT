@@ -9,6 +9,7 @@ import '../../theme/raaey_theme.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/end_of_page.dart';
+import '../../widgets/page_entrance.dart';
 import 'activity_screen.dart';
 import 'alerts_screen.dart';
 import 'devices_screen.dart';
@@ -61,7 +62,10 @@ class CaregiverShell extends StatelessWidget {
                   index: _tabs.indexOf(state.activeTab),
                   children: [
                     for (final tab in _tabs)
-                      TickerMode(enabled: tab == state.activeTab, child: _screenFor(tab)),
+                      TickerMode(
+                        enabled: tab == state.activeTab,
+                        child: PageEntrance(visit: state.screenVisits, child: _screenFor(tab)),
+                      ),
                   ],
                 ),
               ),
@@ -69,7 +73,11 @@ class CaregiverShell extends StatelessWidget {
           ),
           if (subScreen != null)
             Positioned.fill(
-              child: KeyedSubtree(key: ValueKey(subScreen), child: _screenFor(subScreen)),
+              child: PageEntrance(
+                key: ValueKey(subScreen),
+                visit: state.screenVisits,
+                child: _screenFor(subScreen),
+              ),
             ),
           Positioned(
             left: 12,

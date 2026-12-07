@@ -278,4 +278,54 @@ void main() {
     final scaffold = tester.getRect(find.byType(Scaffold).last);
     expect(scaffold.width, screenWidth);
   });
+
+  testWidgets('the sleep chart grows again every time Activity is opened', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'));
+    // pumpApp turns animations off (they then finish almost at once). With them
+    // on, the home page's pulses never stop, so wait fixed times instead of
+    // pumpAndSettle.
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+    // The sleep bars are the animations keyed by the page visit.
+    final bar = find.descendant(
+      of: find.byWidgetPredicate((w) => w is TweenAnimationBuilder<double> && w.key is ValueKey<int>),
+      matching: find.byType(Container),
+    );
+
+    state.go(CareScreen.activity);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final fullHeight = tester.getSize(bar.first).height;
+    expect(fullHeight, greaterThan(0));
+
+    state.go(CareScreen.home);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    state.go(CareScreen.activity);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(tester.getSize(bar.first).height, lessThan(fullHeight));
+
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getSize(bar.first).height, fullHeight);
+  });
+
+  testWidgets('opening a page fades it in', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'));
+    // pumpApp turns animations off; the page transition needs them on.
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pump();
+
+    state.go(CareScreen.devices);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final fade = tester.widget<FadeTransition>(
+      find.ancestor(of: find.text('Privacy mode'), matching: find.byType(FadeTransition)).first,
+    );
+    expect(fade.opacity.value, inExclusiveRange(0, 1));
+
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(fade.opacity.value, 1);
+  });
 }
