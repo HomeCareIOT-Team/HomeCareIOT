@@ -1,0 +1,302 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../data/raaey_service.dart';
+import '../../l10n/app_strings.dart';
+import '../../state/app_state.dart';
+import '../../theme/raaey_colors.dart';
+import '../../theme/raaey_theme.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/brand.dart';
+import '../../widgets/common.dart';
+import 'onboarding_widgets.dart';
+
+enum _Step { welcome, phone, code, link }
+
+/// First launch of the caregiver app: welcome, mobile number, the code sent
+/// by SMS, then the code that links Mom's phone.
+class CaregiverOnboarding extends StatefulWidget {
+  const CaregiverOnboarding({super.key});
+
+  @override
+  State<CaregiverOnboarding> createState() => _CaregiverOnboardingState();
+}
+
+class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
+  _Step _step = _Step.welcome;
+  final _phone = TextEditingController();
+  final _code = TextEditingController();
+  String? _mobile;
+  String? _error;
+  bool _busy = false;
+  int _resendIn = 0;
+  Timer? _resendTimer;
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _code.dispose();
+    _resendTimer?.cancel();
+    super.dispose();
+  }
+
+  void _clearError() {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  void _go(_Step step) => setState(() {
+        _step = step;
+        _error = null;
+      });
+
+  /// Runs a service call with the button showing a spinner; turns a failure
+  /// into the message under the field.
+  Future<bool> _call(Future<void> Function() action, {required String wrongCode}) async {
+    final s = AppStrings.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+      return true;
+    } on ServiceException catch (e) {
+      setState(() => _error = switch (e.problem) {
+            ServiceProblem.wrongCode => wrongCode,
+            ServiceProblem.offline => s.offlineBody,
+            ServiceProblem.failed => s.somethingWrong,
+          });
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendCode() async {
+    final s = AppStrings.of(context);
+    final mobile = egyptianMobile(_phone.text);
+    if (mobile == null) {
+      setState(() => _error = s.phoneInvalid);
+      return;
+    }
+    final service = AppScope.read(context).service;
+    if (await _call(() => service.sendSignInCode(mobile), wrongCode: s.somethingWrong)) {
+      _mobile = mobile;
+      _code.clear();
+      _startResendTimer();
+      _go(_Step.code);
+    }
+  }
+
+  void _startResendTimer() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted || _resendIn <= 1) {
+        t.cancel();
+        if (mounted) setState(() => _resendIn = 0);
+        return;
+      }
+      setState(() => _resendIn--);
+    });
+  }
+
+  Future<void> _resend() async {
+    final s = AppStrings.of(context);
+    final service = AppScope.read(context).service;
+    if (await _call(() => service.sendSignInCode(_mobile!), wrongCode: s.somethingWrong)) {
+      _startResendTimer();
+    }
+  }
+
+  Future<void> _verify() async {
+    final s = AppStrings.of(context);
+    final code = digitsOnly(_code.text);
+    if (code.length != 6 || _busy) return;
+    final service = AppScope.read(context).service;
+    if (await _call(() => service.verifySignInCode(_mobile!, code), wrongCode: s.codeWrong)) {
+      _go(_Step.link);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return switch (_step) {
+      _Step.welcome => _Welcome(onStart: () => _go(_Step.phone)),
+      _Step.phone => OnboardingPage(
+          title: s.phoneTitle,
+          body: s.phoneBody,
+          onBack: () => _go(_Step.welcome),
+          primaryLabel: s.sendCode,
+          busy: _busy,
+          onPrimary: _sendCode,
+          children: [
+            PhoneField(
+              controller: _phone,
+              onSubmitted: _sendCode,
+              onEdited: _clearError,
+              hasError: _error != null,
+            ),
+            FieldError(_error),
+          ],
+        ),
+      _Step.code => OnboardingPage(
+          title: s.codeTitle,
+          body: s.codeSentTo,
+          onBack: () => _go(_Step.phone),
+          primaryLabel: s.confirm,
+          busy: _busy,
+          onPrimary: _verify,
+          secondary: Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              OnboardingTextButton(
+                label: _resendIn > 0 ? s.resendIn(_resendIn) : s.resendCode,
+                onTap: _resendIn > 0 || _busy ? null : _resend,
+              ),
+              OnboardingTextButton(label: s.changeNumber, onTap: () => _go(_Step.phone)),
+            ],
+          ),
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: LtrGroups(
+                formatMobile(_mobile!),
+                style: rx(17, weight: FontWeight.w700, color: RaaeyColors.navy),
+                gap: 6,
+              ),
+            ),
+            const SizedBox(height: 18),
+            CodeField(
+              controller: _code,
+              onCompleted: _verify,
+              onEdited: _clearError,
+              hasError: _error != null,
+            ),
+            FieldError(_error),
+          ],
+        ),
+      _Step.link => LinkMomPage(
+          onDone: () => AppScope.read(context).finishSignIn(),
+        ),
+    };
+  }
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.onStart});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return OnboardingPage(
+      title: s.brandTag,
+      body: s.welcomeBody,
+      primaryLabel: s.getStarted,
+      onPrimary: onStart,
+      showLogo: false,
+      children: [
+        const SizedBox(height: 12),
+        Center(
+          child: Container(
+            width: 168,
+            height: 168,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: RaaeyColors.surface, shape: BoxShape.circle),
+            child: RaaeyLogo.symbol(width: 76),
+          ),
+        ),
+        const SizedBox(height: 28),
+        Center(child: RaaeyLogo.primary(height: 40)),
+      ],
+    );
+  }
+}
+
+/// Shows the one-time code to type on Mom's phone. Used at the end of sign-in
+/// and from Settings → Mom's phone.
+class LinkMomPage extends StatefulWidget {
+  const LinkMomPage({super.key, required this.onDone, this.onBack});
+
+  final VoidCallback onDone;
+  final VoidCallback? onBack;
+
+  @override
+  State<LinkMomPage> createState() => _LinkMomPageState();
+}
+
+class _LinkMomPageState extends State<LinkMomPage> {
+  late Future<String> _code;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _code = AppScope.read(context).service.createLinkCode();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return OnboardingPage(
+      title: s.linkTitle,
+      body: s.linkBody,
+      onBack: widget.onBack,
+      primaryLabel: s.linkDone,
+      onPrimary: widget.onDone,
+      secondary: widget.onBack == null
+          ? OnboardingTextButton(label: s.linkLater, onTap: widget.onDone)
+          : null,
+      children: [
+        RaaeyCard(
+          radius: 24,
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+          child: FutureBuilder<String>(
+            future: _code,
+            builder: (context, snap) {
+              if (snap.hasError) {
+                return Column(
+                  children: [
+                    Text(s.somethingWrong, textAlign: TextAlign.center, style: rx(15, color: RaaeyColors.critical)),
+                    const SizedBox(height: 8),
+                    OnboardingTextButton(
+                      label: s.tryAgain,
+                      onTap: () => setState(() => _code = AppScope.read(context).service.createLinkCode()),
+                    ),
+                  ],
+                );
+              }
+              final code = snap.data;
+              if (code == null) {
+                return const Center(
+                  child: SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(strokeWidth: 3, color: RaaeyColors.emerald),
+                  ),
+                );
+              }
+              final shown = localDigits('${code.substring(0, 3)} ${code.substring(3)}', s);
+              return Column(
+                children: [
+                  LtrGroups(
+                    shown,
+                    center: true,
+                    gap: 18,
+                    style: rx(42, weight: FontWeight.w700, color: RaaeyColors.navy)
+                        .copyWith(letterSpacing: 6),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(s.linkValid, textAlign: TextAlign.center, style: rx(13.5, color: RaaeyColors.inkSecondary)),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
