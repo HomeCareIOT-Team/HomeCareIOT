@@ -63,6 +63,25 @@ def _fall_state(history: TrackHistory, aspect: float, angle: float, hip_y: float
     return history.fall_candidate
 
 
+def _track_vector(observations: list[tuple[float, float, float, float]]) -> np.ndarray:
+    """Keep feature order aligned with train_fall_model.FEATURE_NAMES."""
+    arr = np.asarray(observations, dtype=float)
+    aspect, angle, hip_y, pose_conf = arr.T
+    finite = np.isfinite(angle)
+    horizontal = (np.where(finite, angle > 52, False) | (aspect > 1.08))
+    upright = finite & (angle < 38) & (aspect < 0.95)
+    drops = np.diff(hip_y)
+    transition = any(upright[i] and np.any(horizontal[i + 1:min(i + 5, len(horizontal))]) for i in range(len(horizontal)))
+    return np.asarray([
+        np.max(aspect), np.mean(aspect),
+        np.max(angle[finite]) if finite.any() else 0.0,
+        np.mean(angle[finite]) if finite.any() else 0.0,
+        np.max(hip_y), np.mean(hip_y),
+        max(float(np.max(drops)) if len(drops) else 0.0, 0.0),
+        np.mean(horizontal), float(transition), np.mean(pose_conf),
+    ], dtype=np.float32)
+
+
 def detect_video(
     source: str | Path,
     weights: str | Path = "yolo11n-pose.pt",
@@ -70,6 +89,7 @@ def detect_video(
     conf: float = 0.10,
     imgsz: int = 960,
     show: bool = False,
+    classifier: str | Path | None = None,
 ) -> list[dict[str, Any]]:
     """Track all people, render all poses, and return possible fall events."""
     source = Path(source)
@@ -90,6 +110,7 @@ def detect_video(
             raise OSError(f"Could not create output video: {output}")
 
     histories: dict[int, TrackHistory] = {}
+    pose_observations: dict[int, list[tuple[float, float, float, float]]] = {}
     events: list[dict[str, Any]] = []
     frame_index = 0
     try:
@@ -121,6 +142,8 @@ def detect_video(
                 for person_id, box, points, point_conf in zip(ids, xyxy, kpts, kconf):
                     aspect, angle, hip_y = _posture(box, points, point_conf)
                     hist = histories.setdefault(int(person_id), TrackHistory())
+                    valid_conf = float(np.mean(point_conf[list((5, 6, 11, 12))])) if len(point_conf) > 12 else 0.0
+                    pose_observations.setdefault(int(person_id), []).append((aspect, angle, hip_y / max(height, 1), valid_conf))
                     is_fall = _fall_state(hist, aspect, angle, hip_y / max(height, 1), frame_index)
                     x1, y1, x2, y2 = map(int, box)
                     label = f"ID {person_id}: POSSIBLE FALL" if is_fall else f"ID {person_id}"
@@ -142,6 +165,13 @@ def detect_video(
             writer.release()
         if show:
             cv2.destroyAllWindows()
+    if classifier and pose_observations:
+        model_data = np.load(classifier)
+        person_vectors = [_track_vector(v) for v in pose_observations.values() if v]
+        clip_vector = np.max(person_vectors, axis=0) if person_vectors else np.zeros(10, np.float32)
+        z = np.clip((clip_vector - model_data["mean"]) / model_data["scale"], -8, 8)
+        probability = float(1.0 / (1.0 + np.exp(-np.clip(z @ model_data["weights"] + model_data["bias"], -30, 30))))
+        events.append({"track_id": None, "frame": None, "seconds": None, "fall_probability": probability, "source": "trained_clip_classifier"})
     return events
 
 
@@ -153,8 +183,9 @@ def main() -> None:
     parser.add_argument("--conf", type=float, default=0.10)
     parser.add_argument("--imgsz", type=int, default=960)
     parser.add_argument("--show", action="store_true")
+    parser.add_argument("--classifier", type=Path, default=None)
     args = parser.parse_args()
-    events = detect_video(args.video, args.weights, args.output, args.conf, args.imgsz, args.show)
+    events = detect_video(args.video, args.weights, args.output, args.conf, args.imgsz, args.show, args.classifier)
     print(f"Annotated video: {args.output}")
     print(f"Possible fall events: {events if events else 'none'}")
     print("This is a screening signal; review the annotated video for confirmation.")
