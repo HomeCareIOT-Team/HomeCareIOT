@@ -1,0 +1,24 @@
+* [33md054280[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mbackup/before-claude-author-change[m[33m)[m added HomeCareIOT_colab_training_bundle.zip to LFS tracking to git attributes
+* [33m1b091a2[m feat(activity): add weighted, YOLO, and hierarchical model experiments
+* [33m0c32650[m feat(activity): add weighted, YOLO, and hierarchical model experiments
+*   [33m57ebb3c[m Merge pull request #1 from basselio/feature/flutter-app
+[32m|[m[33m\[m  
+[32m|[m * [33mbf273a2[m Fix the two failing Flutter app tests
+[32m|[m * [33mfa879d7[m Add Raaey Flutter app (caregiver app + parent simple mode)
+[32m|[m[32m/[m  
+* [33m3c22915[m fold 3 best model updated
+*   [33m2cc709b[m Merge branch 'main' of https://github.com/salmmaaly/HomeCareIOT
+[34m|[m[35m\[m  
+[34m|[m * [33m4b69d15[m Add dataset metadata CSV
+* [35m|[m [33m7c6f70b[m Improve activity recognition training and evaluation
+[35m|[m[35m/[m  
+* [33mb9f66ff[m Add ADL and FALL video datasets
+* [33m836e33b[m pdf
+* [33me3a8cb9[m Ignore datasets and generated files
+* [33m5d33ee3[m Stop tracking labeled folder
+* [33m2c69eac[m Remove labeled folder
+* [33m8b8f9d6[m Add ADL and FALL merged video datasets
+* [33m555fa96[m Add activity recognition notebook
+* [33m09398ad[m added adl merged and fall merged folders into .gitattributes
+* [33m9280834[m ignored routine datasets and media files
+* [33m7e04e02[m fixed fall detection dataset paths
