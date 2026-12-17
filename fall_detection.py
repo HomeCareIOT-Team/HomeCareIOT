@@ -24,6 +24,8 @@ class TrackHistory:
     samples: deque = field(default_factory=lambda: deque(maxlen=45))
     low_posture_frames: int = 0
     fall_candidate: bool = False
+    last_seen_frame: int = -1
+    alert_reported: bool = False
 
 
 def _posture(box: np.ndarray, keypoints: np.ndarray, keypoint_conf: np.ndarray) -> tuple[float, float, float]:
@@ -43,14 +45,24 @@ def _posture(box: np.ndarray, keypoints: np.ndarray, keypoint_conf: np.ndarray) 
     return aspect, angle, float(hips[1])
 
 
-def _fall_state(history: TrackHistory, aspect: float, angle: float, hip_y: float, frame_index: int) -> bool:
+def _fall_state(
+    history: TrackHistory,
+    aspect: float,
+    angle: float,
+    hip_y: float,
+    frame_index: int,
+    window_frames: int = 45,
+) -> bool:
     """Detect upright-to-horizontal descent and hold candidate through brief occlusion."""
     upright = math.isfinite(angle) and angle < 38.0 and aspect < 0.95
     horizontal = (math.isfinite(angle) and angle > 52.0) or aspect > 1.08
     history.samples.append((frame_index, hip_y, upright, horizontal))
     history.low_posture_frames = history.low_posture_frames + 1 if horizontal else 0
 
-    recent_upright = [s for s in history.samples if s[2] and frame_index - s[0] <= 45]
+    recent_upright = [
+        s for s in history.samples
+        if s[2] and frame_index - s[0] <= window_frames
+    ]
     descent = False
     if recent_upright and horizontal:
         # Require the hips to move down by 8% of frame height after standing.
@@ -107,6 +119,9 @@ def detect_frames(
     pose_observations: dict[int, list[tuple[float, float, float, float]]] = {}
     events: list[dict[str, Any]] = []
     frame_index = 0
+    # Keep the upright-to-low search window at roughly 1.8 seconds even when
+    # the live camera runs at a different frame rate than a video file.
+    window_frames = max(2, int(round(fps * 1.8)))
     try:
         for frame in frames:
             if frame is None or frame.size == 0:
@@ -142,16 +157,27 @@ def detect_frames(
                 kconf = kconf.cpu().numpy() if kconf is not None else np.ones(kpts.shape[:2])
                 for person_id, box, points, point_conf in zip(ids, xyxy, kpts, kconf):
                     aspect, angle, hip_y = _posture(box, points, point_conf)
-                    hist = histories.setdefault(int(person_id), TrackHistory())
+                    hist = histories.setdefault(
+                        int(person_id),
+                        TrackHistory(samples=deque(maxlen=window_frames)),
+                    )
+                    hist.last_seen_frame = frame_index
                     valid_conf = float(np.mean(point_conf[list((5, 6, 11, 12))])) if len(point_conf) > 12 else 0.0
-                    pose_observations.setdefault(int(person_id), []).append((aspect, angle, hip_y / max(height, 1), valid_conf))
-                    is_fall = _fall_state(hist, aspect, angle, hip_y / max(height, 1), frame_index)
+                    if classifier is not None:
+                        pose_observations.setdefault(int(person_id), []).append(
+                            (aspect, angle, hip_y / max(height, 1), valid_conf)
+                        )
+                    is_fall = _fall_state(
+                        hist, aspect, angle, hip_y / max(height, 1),
+                        frame_index, window_frames=window_frames,
+                    )
                     x1, y1, x2, y2 = map(int, box)
                     label = f"ID {person_id}: POSSIBLE FALL" if is_fall else f"ID {person_id}"
                     color = (0, 0, 255) if is_fall else (0, 220, 0)
                     cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
                     cv2.putText(annotated, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
-                    if is_fall and not any(e["track_id"] == int(person_id) for e in events):
+                    if is_fall and not hist.alert_reported:
+                        hist.alert_reported = True
                         event = {
                             "track_id": int(person_id),
                             "frame": frame_index,
@@ -159,8 +185,25 @@ def detect_frames(
                             "source": "temporal_fall_detector",
                         }
                         events.append(event)
+                        # A camera stream can run indefinitely. Keep a useful
+                        # recent event tail instead of retaining every alert.
+                        if len(events) > 1000:
+                            del events[:-1000]
                         if on_event is not None:
                             on_event(dict(event))
+            # Drop vanished tracks after a short grace period so histories stay
+            # bounded during an all-day camera session. The grace period also
+            # tolerates temporary occlusion and tracker ID reuse.
+            stale_after = max(window_frames * 3, int(round(fps * 5)))
+            stale_ids = [
+                track_id for track_id, history in histories.items()
+                if history.last_seen_frame >= 0
+                and frame_index - history.last_seen_frame > stale_after
+            ]
+            for track_id in stale_ids:
+                histories.pop(track_id, None)
+                if classifier is None:
+                    pose_observations.pop(track_id, None)
             if writer:
                 writer.write(annotated)
             if show:
