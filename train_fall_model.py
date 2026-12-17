@@ -15,6 +15,9 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import joblib
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import StratifiedKFold, cross_val_score
 from ultralytics import YOLO
 
 
@@ -154,15 +157,34 @@ def main() -> None:
         test_idx.extend(ids[:n_test])
         train_idx.extend(ids[n_test:])
     train_idx, test_idx = np.asarray(train_idx), np.asarray(test_idx)
-    test_model = _fit_logistic(x[train_idx], y[train_idx])
-    test_prob = 1 / (1 + np.exp(-np.clip(((x[test_idx] - test_model[2]) / test_model[3]) @ test_model[0] + test_model[1], -30, 30)))
+    # Use a small nonlinear model to handle posture combinations that a linear
+    # logistic boundary confuses (for example, lying down in bed vs. a fall).
+    forest_params = {
+        "n_estimators": 300,
+        "min_samples_leaf": 2,
+        "max_features": "sqrt",
+        "class_weight": "balanced",
+        "random_state": 42,
+        "n_jobs": -1,
+    }
+    forest_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=91)
+    cv_scores = cross_val_score(
+        RandomForestClassifier(**forest_params),
+        x[train_idx], y[train_idx], cv=forest_cv, scoring="accuracy", n_jobs=1,
+    )
+    test_model = RandomForestClassifier(**forest_params).fit(x[train_idx], y[train_idx])
+    test_prob = test_model.predict_proba(x[test_idx])[:, 1]
     test_pred = (test_prob >= 0.5).astype(np.int32)
     tp = int(np.sum((test_pred == 1) & (y[test_idx] == 1)))
     tn = int(np.sum((test_pred == 0) & (y[test_idx] == 0)))
     fp = int(np.sum((test_pred == 1) & (y[test_idx] == 0)))
     fn = int(np.sum((test_pred == 0) & (y[test_idx] == 1)))
     metrics = {
+        "classifier": "RandomForestClassifier",
+        "metric_scope": "Classifier-only holdout metrics; runtime temporal-candidate combination is not included.",
         "test_videos": int(len(test_idx)), "threshold": 0.5,
+        "train_cv_accuracy_mean": float(cv_scores.mean()),
+        "train_cv_accuracy_std": float(cv_scores.std()),
         "accuracy": (tp + tn) / max(len(test_idx), 1),
         "fall_precision": tp / max(tp + fp, 1),
         "fall_recall": tp / max(tp + fn, 1),
@@ -170,18 +192,23 @@ def main() -> None:
         "confusion_matrix_tn_fp_fn_tp": [[tn, fp], [fn, tp]],
     }
 
-    # Refit on all labeled videos for deployment after reporting held-out metrics.
+    # Keep the original logistic artifact for compatibility, and save the
+    # selected forest as the deployment model after reporting held-out metrics.
     w, b, mean, scale = _fit_logistic(x, y)
+    final_model = RandomForestClassifier(**forest_params).fit(x, y)
     out = root / "fall_detection_output"
     out.mkdir(parents=True, exist_ok=True)
     np.savez(out / "fall_logistic_model.npz", weights=w, bias=np.float32(b), mean=mean, scale=scale, feature_names=np.asarray(FEATURE_NAMES))
+    joblib.dump(test_model, out / "fall_random_forest_holdout.joblib")
+    joblib.dump(final_model, out / "fall_random_forest.joblib")
     np.savez(out / "fall_training_data.npz", features=x, labels=y, video_names=np.asarray(names), test_indices=test_idx)
     metrics["training_videos"] = int(len(train_idx))
     metrics["positive_clips"] = int(y.sum())
     metrics["negative_clips"] = int(len(y) - y.sum())
     (out / "fall_model_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print("Held-out metrics:", json.dumps(metrics, indent=2), flush=True)
-    print("Saved model:", out / "fall_logistic_model.npz", flush=True)
+    print("Saved held-out evaluator:", out / "fall_random_forest_holdout.joblib", flush=True)
+    print("Saved deployment model:", out / "fall_random_forest.joblib", flush=True)
 
 
 if __name__ == "__main__":

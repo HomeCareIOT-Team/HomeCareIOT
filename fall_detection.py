@@ -12,7 +12,7 @@ import math
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
 import cv2
 import numpy as np
@@ -82,42 +82,43 @@ def _track_vector(observations: list[tuple[float, float, float, float]]) -> np.n
     ], dtype=np.float32)
 
 
-def detect_video(
-    source: str | Path,
+def detect_frames(
+    frames: Iterable[np.ndarray],
     weights: str | Path = "yolo11n-pose.pt",
+    fps: float = 25.0,
     output: str | Path | None = None,
     conf: float = 0.10,
     imgsz: int = 960,
     show: bool = False,
     classifier: str | Path | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> list[dict[str, Any]]:
-    """Track all people, render all poses, and return possible fall events."""
-    source = Path(source)
-    if not source.is_file():
-        raise FileNotFoundError(f"Video not found: {source}")
+    """Process an iterable of camera/video frames and emit temporal alerts live.
+
+    The callback fires as soon as the temporal detector sees a candidate. The
+    clip-level classifier result is returned only after the frame iterable ends.
+    """
     model = YOLO(str(weights))
-    cap = cv2.VideoCapture(str(source))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps = max(float(fps), 1.0)
     writer = None
-    if output:
-        output = Path(output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
-        if not writer.isOpened():
-            cap.release()
-            raise OSError(f"Could not create output video: {output}")
+    output_path = Path(output) if output else None
 
     histories: dict[int, TrackHistory] = {}
     pose_observations: dict[int, list[tuple[float, float, float, float]]] = {}
     events: list[dict[str, Any]] = []
     frame_index = 0
     try:
-        while True:
-            ok, frame = cap.read()
-            if not ok:
-                break
+        for frame in frames:
+            if frame is None or frame.size == 0:
+                continue
+            height, width = frame.shape[:2]
+            if output_path is not None and writer is None:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                writer = cv2.VideoWriter(
+                    str(output_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height)
+                )
+                if not writer.isOpened():
+                    raise OSError(f"Could not create output video: {output_path}")
             # ByteTrack keeps identities across frames. Low confidence and larger
             # input help retain partially occluded people in group scenes.
             result = model.track(
@@ -151,7 +152,15 @@ def detect_video(
                     cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
                     cv2.putText(annotated, label, (x1, max(20, y1 - 8)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
                     if is_fall and not any(e["track_id"] == int(person_id) for e in events):
-                        events.append({"track_id": int(person_id), "frame": frame_index, "seconds": frame_index / max(fps, 1.0)})
+                        event = {
+                            "track_id": int(person_id),
+                            "frame": frame_index,
+                            "seconds": frame_index / fps,
+                            "source": "temporal_fall_detector",
+                        }
+                        events.append(event)
+                        if on_event is not None:
+                            on_event(dict(event))
             if writer:
                 writer.write(annotated)
             if show:
@@ -160,19 +169,87 @@ def detect_video(
                     break
             frame_index += 1
     finally:
-        cap.release()
         if writer:
             writer.release()
         if show:
             cv2.destroyAllWindows()
     if classifier and pose_observations:
-        model_data = np.load(classifier)
         person_vectors = [_track_vector(v) for v in pose_observations.values() if v]
         clip_vector = np.max(person_vectors, axis=0) if person_vectors else np.zeros(10, np.float32)
-        z = np.clip((clip_vector - model_data["mean"]) / model_data["scale"], -8, 8)
-        probability = float(1.0 / (1.0 + np.exp(-np.clip(z @ model_data["weights"] + model_data["bias"], -30, 30))))
-        events.append({"track_id": None, "frame": None, "seconds": None, "fall_probability": probability, "source": "trained_clip_classifier"})
+        classifier_path = Path(classifier)
+        if classifier_path.suffix.lower() in {".joblib", ".pkl"}:
+            import joblib
+
+            trained_model = joblib.load(classifier_path)
+            probability = float(trained_model.predict_proba(clip_vector.reshape(1, -1))[0, 1])
+        else:
+            # Backward compatibility for the original NumPy logistic model.
+            model_data = np.load(classifier_path)
+            z = np.clip((clip_vector - model_data["mean"]) / model_data["scale"], -8, 8)
+            probability = float(1.0 / (1.0 + np.exp(-np.clip(z @ model_data["weights"] + model_data["bias"], -30, 30))))
+        temporal_candidate = any(event.get("track_id") is not None for event in events)
+        classifier_vote = probability >= 0.5
+        # Either a positive clip score or a detected upright-to-low transition
+        # can flag a fall. Requiring both suppressed real falls with lower scores.
+        prediction = "FALL" if classifier_vote or temporal_candidate else "NO FALL"
+        events.append({
+            "track_id": None,
+            "frame": None,
+            "seconds": None,
+            "fall_probability": probability,
+            "classifier_vote": "FALL" if classifier_vote else "NO FALL",
+            "temporal_fall_candidate": temporal_candidate,
+            "prediction": prediction,
+            "decision_reason": (
+                "Classifier score and temporal fall candidate both indicate FALL."
+                if classifier_vote and temporal_candidate
+                else "Temporal fall transition detected; classifier score was below threshold."
+                if temporal_candidate
+                else "Classifier score is above threshold; no temporal candidate was detected."
+                if classifier_vote
+                else "Classifier score is below threshold and no temporal fall candidate was detected."
+            ),
+            "source": "trained_clip_classifier",
+        })
     return events
+
+
+def detect_video(
+    source: str | Path,
+    weights: str | Path = "yolo11n-pose.pt",
+    output: str | Path | None = None,
+    conf: float = 0.10,
+    imgsz: int = 960,
+    show: bool = False,
+    classifier: str | Path | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Process a saved video sequentially; ``on_event`` reports candidates live."""
+    source = Path(source)
+    if not source.is_file():
+        raise FileNotFoundError(f"Video not found: {source}")
+    cap = cv2.VideoCapture(str(source))
+    if not cap.isOpened():
+        raise OSError(f"Could not open video: {source}")
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+
+    def frames() -> Iterable[np.ndarray]:
+        try:
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                yield frame
+        finally:
+            cap.release()
+
+    try:
+        return detect_frames(
+            frames(), weights=weights, fps=fps, output=output, conf=conf,
+            imgsz=imgsz, show=show, classifier=classifier, on_event=on_event,
+        )
+    finally:
+        cap.release()
 
 
 def main() -> None:
