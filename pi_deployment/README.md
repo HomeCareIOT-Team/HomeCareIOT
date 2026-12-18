@@ -4,6 +4,9 @@ This folder contains the live runner, fall-screening code, and the YOLO pose
 model exported to NCNN. It is ready to copy to a Raspberry Pi running 64-bit
 Raspberry Pi OS.
 
+For an existing v2 installation, see `PI_LIVE_UPDATE_V3.md` for the latest
+experimental live screening update and its limitations.
+
 ## Pi terminal setup
 
 Connect the CSI camera with the Pi powered off. On the Pi, confirm the camera

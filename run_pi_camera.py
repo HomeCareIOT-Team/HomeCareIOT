@@ -14,7 +14,7 @@ from typing import Iterator
 
 import numpy as np
 
-from live_fall import detect_live_frames
+from live_fall import LIVE_SCREEN_VERSION, detect_live_frames
 
 
 ROOT = Path(__file__).resolve().parent
@@ -42,7 +42,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--conf", type=float, default=0.20, help="Minimum tracker detection confidence")
     parser.add_argument("--person-conf", type=float, default=0.45,
                         help="Confidence required to confirm a new person track")
-    parser.add_argument("--debug", action="store_true", help="Print live screening diagnostics every 2 seconds")
+    parser.add_argument("--debug", action="store_true", help="Print screening changes and periodic diagnostics")
     parser.add_argument(
         "--show",
         action="store_true",
@@ -99,6 +99,7 @@ def main() -> None:
 
     started = time.monotonic()
     camera.start()
+    print(f"Live screening version: {LIVE_SCREEN_VERSION}", flush=True)
     print(f"Camera screening started: {args.width}x{args.height} at ~{args.fps:g} FPS")
     print(f"Pose weights: {weights}")
     print("Press Ctrl+C to stop. Alerts are screening signals; verify the scene.")

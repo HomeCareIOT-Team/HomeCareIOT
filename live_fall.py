@@ -10,6 +10,9 @@ from pathlib import Path
 from typing import Iterable
 
 
+LIVE_SCREEN_VERSION = "3"
+
+
 @dataclass(frozen=True)
 class PoseSample:
     t: float
@@ -17,6 +20,8 @@ class PoseSample:
     height: float  # Fraction of image height
     aspect: float
     tilt: float
+    # Box coordinates in units of image height, for short ID handoffs.
+    box: tuple[float, float, float, float] | None = None
 
     @property
     def upright(self) -> bool:
@@ -35,6 +40,7 @@ class LiveTrack:
     armed: bool = True
     upright_since: float | None = None
     alert_until: float = 0.0
+    evidence: str = ""
 
 
 class LiveFallMonitor:
@@ -50,6 +56,45 @@ class LiveFallMonitor:
         for track_id, track in list(self.tracks.items()):
             if now - track.last_seen > 6:
                 del self.tracks[track_id]
+
+    def reconnect(self, track_id: int, sample: PoseSample, confidence: float, single_track: bool) -> int | None:
+        """Carry history over a brief ID change only for one nearby person."""
+        if (not single_track or track_id in self.tracks or sample.box is None
+                or confidence < self.person_conf):
+            return None
+        recent = [(old_id, track) for old_id, track in self.tracks.items()
+                  if track.confirmed and 0 < sample.t - track.last_seen <= 1.2]
+        if len(recent) != 1:
+            return None
+        old_id, track = recent[0]
+        if not track.samples or track.samples[-1].box is None:
+            return None
+        old_box = track.samples[-1].box
+        new_box = sample.box
+        ax1, ay1, ax2, ay2 = old_box
+        bx1, by1, bx2, by2 = new_box
+        intersection = max(0, min(ax2, bx2) - max(ax1, bx1)) * max(0, min(ay2, by2) - max(ay1, by1))
+        union = (ax2 - ax1) * (ay2 - ay1) + (bx2 - bx1) * (by2 - by1) - intersection
+        iou = intersection / union if union > 0 else 0.0
+        distance = math.hypot((ax1 + ax2 - bx1 - bx2) / 2, (ay1 + ay2 - by1 - by2) / 2)
+        previous = track.samples[-1]
+        # A rapid fall can move the box beyond the usual overlap gate while
+        # the tracker is briefly occluded. Only bridge a single nearby person
+        # with a clear standing-to-rotated change and downward hip motion.
+        fall_handoff = (confidence >= 0.65 and previous.upright and sample.tilt >= 70
+                        and sample.tilt - previous.tilt >= 45
+                        and sample.height <= 0.65 * previous.height
+                        and sample.hip_y - previous.hip_y >= 0.08 * previous.height
+                        and distance <= 0.9 * previous.height
+                        and sum(s.upright and sample.t - s.t <= 2.2 for s in track.samples) >= 2)
+        if iou < 0.15 and distance > 0.35 * previous.height and not fall_handoff:
+            return None
+        self.tracks[track_id] = self.tracks.pop(old_id)
+        return old_id
+
+    def evidence(self, track_id: int) -> str:
+        track = self.tracks.get(track_id)
+        return track.evidence if track is not None else ""
 
     def update(self, track_id: int, sample: PoseSample, confidence: float) -> tuple[bool, bool, str]:
         """Return visible, new alert, diagnostic reason. Times use a monotonic clock."""
@@ -68,6 +113,7 @@ class LiveFallMonitor:
             return False, False, "waiting for confident detection"
 
         track.last_seen = t
+        track.evidence = ""
         track.high_hits += 1
         if track.high_hits >= 2:
             track.confirmed = True
@@ -99,6 +145,10 @@ class LiveFallMonitor:
                             if s.upright and 0.05 <= t - s.t <= 2.2), None)
             if ref is not None:
                 drop = sample.hip_y - ref.hip_y
+                height_ratio = sample.height / max(ref.height, 1e-6)
+                tilt_change = sample.tilt - ref.tilt
+                track.evidence = (f"dt {t - ref.t:.2f}s, hip change {drop:.2f}, "
+                                  f"height ratio {height_ratio:.2f}, tilt change {tilt_change:.0f}")
                 low = (sample.tilt >= 48 or sample.aspect >= 1.02
                        or sample.height <= 0.68 * ref.height)
                 descended = drop >= max(0.16 * ref.height, 0.02)
@@ -107,6 +157,7 @@ class LiveFallMonitor:
                 rotated = (sample.tilt >= 60 and sample.tilt - ref.tilt >= 35
                            and sample.height <= 0.80 * ref.height
                            and drop >= 0.02 * ref.height)
+                upright_hits = sum(s.upright and 0.05 <= t - s.t <= 2.2 for s in track.samples)
                 if low and (descended or rotated):
                     # A large, well-observed transition can be followed by
                     # occlusion. Alert on this strong evidence immediately.
@@ -114,8 +165,13 @@ class LiveFallMonitor:
                               and sample.tilt >= 65 and sample.tilt - ref.tilt >= 40
                               and sample.height <= 0.72 * ref.height
                               and drop >= 0.16 * ref.height
-                              and sum(s.upright and 0.05 <= t - s.t <= 2.2
-                                      for s in track.samples) >= 2)
+                              and upright_hits >= 2)
+                    # A sharp rotation can be the last usable pose before
+                    # occlusion, even when the hip drop is partly foreshortened.
+                    strong = strong or (confidence >= max(0.75, self.person_conf)
+                                        and sample.tilt >= 75 and tilt_change >= 45
+                                        and height_ratio <= 0.75 and drop >= 0.08 * ref.height
+                                        and upright_hits >= 2)
                     if strong or (track.pending_ref is not None and t > track.pending_last):
                         track.armed = False
                         track.alert_until = t + 4.0
@@ -164,7 +220,8 @@ def pose_sample(box, points, point_conf, frame_height: int, t: float) -> PoseSam
     values = (hy, height, width, tilt)
     if not all(math.isfinite(v) for v in values):
         return None
-    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt)
+    normalized_box = tuple(v / frame_height for v in (x1, y1, x2, y2))
+    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt, normalized_box)
 
 
 def detect_live_frames(
@@ -198,6 +255,7 @@ def detect_live_frames(
     started = time.monotonic()
     processed = 0
     slow_warning = False
+    last_status = None
     try:
         for frame in frames:
             if frame is None or frame.size == 0:
@@ -215,9 +273,11 @@ def detect_live_frames(
             boxes, keypoints = result.boxes, result.keypoints
             visible = []
             diagnostics = []
+            status = []
             if boxes is not None and len(boxes) and keypoints is not None:
                 if boxes.id is None or keypoints.conf is None:
                     diagnostics.append("no tracked IDs or keypoint confidence")
+                    status.append("no tracked IDs or keypoint confidence")
                 else:
                     ids = boxes.id.int().cpu().tolist()
                     scores = boxes.conf.cpu().tolist()
@@ -228,21 +288,30 @@ def detect_live_frames(
                         sample = pose_sample(box, pts, pc, frame.shape[0], now)
                         if sample is None:
                             diagnostics.append(f"ID {track_id} {score:.2f}: insufficient pose")
+                            status.append((track_id, "insufficient pose"))
                             continue
+                        old_id = monitor.reconnect(track_id, sample, score, single_track=len(ids) == 1)
+                        if old_id is not None:
+                            diagnostics.append(f"relinked ID {old_id} to {track_id}")
+                            status.append((track_id, "relinked"))
                         accepted, alert, reason = monitor.update(track_id, sample, score)
+                        status.append((track_id, reason))
                         diagnostics.append(f"ID {track_id} {score:.2f}: {reason} "
                                            f"(tilt {sample.tilt:.0f}, height {sample.height:.2f}, "
-                                           f"hip {sample.hip_y:.2f}, aspect {sample.aspect:.2f})")
+                                           f"hip {sample.hip_y:.2f}, aspect {sample.aspect:.2f}) "
+                                           f"{monitor.evidence(track_id)}")
                         if accepted:
                             visible.append((i, track_id, box))
                         if alert and on_event is not None:
                             on_event({"track_id": track_id, "seconds": now,
                                       "source": "live_temporal_screen"})
-            if debug and now >= next_debug:
+            status = tuple(status)
+            if debug and (now >= next_debug or status != last_status):
                 rate = processed / max(time.monotonic() - started, 0.001)
                 print(f"Live debug | t={now:.2f} | {rate:.1f} processed FPS | "
                       + (" | ".join(diagnostics) or "no tracked person"), flush=True)
                 next_debug = now + max(0.01, debug_interval)
+            last_status = status
             if show:
                 annotated = (result[[item[0] for item in visible]].plot(
                     boxes=False, labels=False, kpt_line=True) if visible else frame.copy())
