@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Iterable
 
 
-LIVE_SCREEN_VERSION = "3"
+LIVE_SCREEN_VERSION = "4-forest"
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class PoseSample:
     tilt: float
     # Box coordinates in units of image height, for short ID handoffs.
     box: tuple[float, float, float, float] | None = None
+    pose_conf: float = 1.0
 
     @property
     def upright(self) -> bool:
@@ -221,7 +222,8 @@ def pose_sample(box, points, point_conf, frame_height: int, t: float) -> PoseSam
     if not all(math.isfinite(v) for v in values):
         return None
     normalized_box = tuple(v / frame_height for v in (x1, y1, x2, y2))
-    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt, normalized_box)
+    torso_conf = sum(float(point_conf[i]) for i in (5, 6, 11, 12)) / 4
+    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt, normalized_box, torso_conf)
 
 
 def detect_live_frames(
@@ -236,6 +238,7 @@ def detect_live_frames(
     debug_interval: float = 2.0,
     on_event=None,
     clock=None,
+    forest=None,
 ) -> None:
     """Run the live screen. Only confirmed tracks appear in the preview."""
     import cv2
@@ -292,10 +295,15 @@ def detect_live_frames(
                             continue
                         old_id = monitor.reconnect(track_id, sample, score, single_track=len(ids) == 1)
                         if old_id is not None:
+                            if forest is not None:
+                                forest.reconnect(old_id, track_id)
                             diagnostics.append(f"relinked ID {old_id} to {track_id}")
                             status.append((track_id, "relinked"))
                         accepted, alert, reason = monitor.update(track_id, sample, score)
-                        status.append((track_id, reason))
+                        if forest is not None and monitor.tracks.get(track_id) is not None and monitor.tracks[track_id].last_seen == now:
+                            probability, alert, forest_reason = forest.update(track_id, sample, alert)
+                            reason = f"{forest_reason}, RF={probability:.2f}" if probability is not None else forest_reason
+                        status.append((track_id, reason.split(", RF=")[0]))
                         diagnostics.append(f"ID {track_id} {score:.2f}: {reason} "
                                            f"(tilt {sample.tilt:.0f}, height {sample.height:.2f}, "
                                            f"hip {sample.hip_y:.2f}, aspect {sample.aspect:.2f}) "
@@ -304,7 +312,8 @@ def detect_live_frames(
                             visible.append((i, track_id, box))
                         if alert and on_event is not None:
                             on_event({"track_id": track_id, "seconds": now,
-                                      "source": "live_temporal_screen"})
+                                      "fall_score": probability if forest is not None else None,
+                                      "source": "rolling_forest" if forest is not None else "live_temporal_screen"})
             status = tuple(status)
             if debug and (now >= next_debug or status != last_status):
                 rate = processed / max(time.monotonic() - started, 0.001)
@@ -317,7 +326,7 @@ def detect_live_frames(
                     boxes=False, labels=False, kpt_line=True) if visible else frame.copy())
                 for _, track_id, box in visible:
                     x1, y1, x2, y2 = map(int, box)
-                    alert = monitor.alert_visible(track_id, now)
+                    alert = forest.alert_visible(track_id, now) if forest is not None else monitor.alert_visible(track_id, now)
                     color = (0, 0, 255) if alert else (0, 220, 0)
                     label = f"ID {track_id}: POSSIBLE FALL" if alert else f"ID {track_id}"
                     cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)

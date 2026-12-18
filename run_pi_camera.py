@@ -1,8 +1,7 @@
 """Run the fall-screening frame pipeline on a Raspberry Pi CSI camera.
 
-This produces immediate temporal "POSSIBLE FALL" alerts. The trained Random
-Forest in this project is clip-level and is intentionally not used on an
-unbounded live stream.
+The trained clip forest scores rolling windows of pose features. Motion evidence
+and repeated positive scores are required for a possible-fall alert.
 """
 
 from __future__ import annotations
@@ -15,6 +14,7 @@ from typing import Iterator
 import numpy as np
 
 from live_fall import LIVE_SCREEN_VERSION, detect_live_frames
+from window_fall import RollingForest
 
 
 ROOT = Path(__file__).resolve().parent
@@ -42,6 +42,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--conf", type=float, default=0.20, help="Minimum tracker detection confidence")
     parser.add_argument("--person-conf", type=float, default=0.45,
                         help="Confidence required to confirm a new person track")
+    parser.add_argument("--classifier", type=Path, default=ROOT / "fall_detection_output" / "fall_random_forest_live.npz")
+    parser.add_argument("--rf-threshold", type=float, default=0.5)
+    parser.add_argument("--rules-only", action="store_true", help="Run the previous temporal rule without the forest")
     parser.add_argument("--debug", action="store_true", help="Print screening changes and periodic diagnostics")
     parser.add_argument(
         "--show",
@@ -64,6 +67,8 @@ def main() -> None:
         raise ValueError("Use width >= 160, height >= 120, and an FPS from 1 to 30.")
     if not 0 < args.conf <= args.person_conf <= 1:
         raise ValueError("Use 0 < --conf <= --person-conf <= 1.")
+    classifier = args.classifier if args.classifier.is_absolute() else ROOT / args.classifier
+    forest = None if args.rules_only else RollingForest.load(classifier, threshold=args.rf_threshold)
 
     try:
         from picamera2 import Picamera2
@@ -93,7 +98,7 @@ def main() -> None:
         elapsed = time.monotonic() - started
         print(
             f"\nPOSSIBLE FALL (camera session {elapsed:.1f}s) "
-            f"(person track {event['track_id']}). Check the person immediately.",
+            f"(person track {event['track_id']}, RF score {event.get('fall_score')}). Check the person immediately.",
             flush=True,
         )
 
@@ -102,6 +107,7 @@ def main() -> None:
     print(f"Live screening version: {LIVE_SCREEN_VERSION}", flush=True)
     print(f"Camera screening started: {args.width}x{args.height} at ~{args.fps:g} FPS")
     print(f"Pose weights: {weights}")
+    print(f"Rolling forest: {classifier if forest is not None else 'disabled'}", flush=True)
     print("Press Ctrl+C to stop. Alerts are screening signals; verify the scene.")
     if args.show:
         print("Annotated preview enabled; press q in its window or Ctrl+C to stop.")
@@ -122,6 +128,7 @@ def main() -> None:
             show=args.show,
             debug=args.debug,
             on_event=report_possible_fall,
+            forest=forest,
         )
     except KeyboardInterrupt:
         print("\nCamera screening stopped.")
