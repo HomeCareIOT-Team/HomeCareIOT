@@ -1,14 +1,15 @@
 # Raspberry Pi 4 camera setup
 
-This is the deployment path for the current fall-screening prototype. The Pi
-camera runner sends each captured frame through the same pose and temporal
-detector used for video replay. It prints a **POSSIBLE FALL** event when it sees
-an upright-to-low transition. This is a screening signal and must be checked by
-a person; it is not a safety-certified alarm system.
+This is the deployment path for the fall-screening prototype. The Pi camera
+runner uses the live-only rules in `live_fall.py`, which can also be tested with
+`replay_live_fall.py`. It prints **POSSIBLE FALL** for a detected transition.
+This signal must be checked by a person. The system is not safety-certified.
+For an existing Pi installation, see `PI_LIVE_UPDATE.md`.
 
 ## What this project can do live
 
 - Read frames from Picamera2 and run the YOLO pose tracker continuously.
+- Filter weak new tracks and require repeated observations before displaying them.
 - Print a possible-fall alert as soon as the temporal rule fires.
 - Optionally show the annotated view on a Pi desktop with `--show`.
 
@@ -37,12 +38,14 @@ few minutes and may download conversion tools the first time.
 
 Copy these items to the same relative paths in a project folder on the Pi:
 
-- `fall_detection.py`
+- `fall_detection.py` for the saved-video workflow
+- `live_fall.py` for the live screening rules
+- `replay_live_fall.py` for replaying saved videos through those rules
 - `run_pi_camera.py`
 - the complete `routine_notebooks/yolo11n-pose_ncnn_model/` directory
 
 I also prepared `pi_deployment/` with these files and model in the correct
-layout. You can copy that folder (or the `homecare_fall_pi_deployment.zip`
+layout. You can copy that folder (or the `homecare_fall_pi_deployment_v2.zip`
 archive generated alongside it) directly to the Pi instead.
 
 Do not copy only one file from the NCNN directory; it contains the model and
@@ -70,7 +73,7 @@ activate a virtual environment that can use Picamera2 installed by apt:
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install ultralytics ncnn
+python -m pip install ultralytics ncnn lap
 ```
 
 Run one camera test:
@@ -84,7 +87,8 @@ On Raspberry Pi OS Lite or when connected over SSH without a desktop, omit
 runner with `Ctrl+C`.
 
 The default is 640x480 at 10 requested frames per second and YOLO input size
-512. If inference is too slow, start with `--fps 5 --imgsz 416`. Use the
+416. Use `--debug` to see the processed frame rate. If inference is too slow,
+try `--imgsz 320`. Use the
 annotated preview to verify the camera sees the whole person and the skeleton
 tracks their body before collecting timing or accuracy results.
 

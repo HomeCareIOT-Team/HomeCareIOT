@@ -14,7 +14,7 @@ from typing import Iterator
 
 import numpy as np
 
-from fall_detection import detect_frames
+from live_fall import detect_live_frames
 
 
 ROOT = Path(__file__).resolve().parent
@@ -38,8 +38,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--width", type=int, default=640, help="Camera frame width")
     parser.add_argument("--height", type=int, default=480, help="Camera frame height")
     parser.add_argument("--fps", type=float, default=10.0, help="Requested camera frame rate")
-    parser.add_argument("--imgsz", type=int, default=512, help="YOLO inference size")
-    parser.add_argument("--conf", type=float, default=0.10, help="Person detection confidence")
+    parser.add_argument("--imgsz", type=int, default=416, help="YOLO inference size")
+    parser.add_argument("--conf", type=float, default=0.20, help="Minimum tracker detection confidence")
+    parser.add_argument("--person-conf", type=float, default=0.45,
+                        help="Confidence required to confirm a new person track")
+    parser.add_argument("--debug", action="store_true", help="Print live screening diagnostics every 2 seconds")
     parser.add_argument(
         "--show",
         action="store_true",
@@ -59,6 +62,8 @@ def main() -> None:
         )
     if args.width < 160 or args.height < 120 or not 1 <= args.fps <= 30:
         raise ValueError("Use width >= 160, height >= 120, and an FPS from 1 to 30.")
+    if not 0 < args.conf <= args.person_conf <= 1:
+        raise ValueError("Use 0 < --conf <= --person-conf <= 1.")
 
     try:
         from picamera2 import Picamera2
@@ -107,15 +112,14 @@ def main() -> None:
         )
 
     try:
-        detect_frames(
+        detect_live_frames(
             camera_frames(),
             weights=weights,
-            fps=args.fps,
             conf=args.conf,
+            person_conf=args.person_conf,
             imgsz=args.imgsz,
             show=args.show,
-            # A clip-level classifier cannot score an infinite live stream.
-            classifier=None,
+            debug=args.debug,
             on_event=report_possible_fall,
         )
     except KeyboardInterrupt:

@@ -23,19 +23,21 @@ environment and install runtime packages:
 python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install ultralytics ncnn
+python -m pip install ultralytics ncnn lap
 ```
 
 Start inference:
 
 ```bash
-python run_pi_camera.py --show
+python run_pi_camera.py --show --debug --imgsz 320
 ```
 
 Omit `--show` when running without a desktop display. Press `Ctrl+C` to stop.
-For a slower Pi 4, try `--fps 5 --imgsz 416`.
+Try `--imgsz 416` if the pose is unclear and the Pi has enough processing speed.
+The debug output reports processed FPS, track confidence and the screening decision.
+See `PI_LIVE_UPDATE.md` for updating an existing installation and safe replay.
 
-The runner reports **POSSIBLE FALL** when its temporal pose rule sees a
-standing-to-low transition. Check the scene in response. It is a fall-screening
+The runner filters weak tracks and reports **POSSIBLE FALL** when its live
+pose rule sees a rapid standing-to-low transition. Check the scene in response. It is a fall-screening
 prototype, not a validated or safety-certified alarm system. The saved Random
 Forest is clip-level and is not used to score an infinite live stream.
