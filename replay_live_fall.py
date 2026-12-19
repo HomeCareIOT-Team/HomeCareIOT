@@ -16,11 +16,16 @@ def main():
     parser.add_argument("--sample-fps", type=float, default=3, help="Frames per video second to analyze")
     parser.add_argument("--imgsz", type=int, default=416)
     parser.add_argument("--show", action="store_true")
+    parser.add_argument("--temporal-model", type=Path, help="Experimental temporal forest NPZ")
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--trace", action="store_true", help="Print each sampled pose and decision")
     args = parser.parse_args()
     if args.sample_fps <= 0:
         parser.error("--sample-fps must be positive")
+    forest = None
+    if args.temporal_model:
+        from temporal_forest import TemporalForest
+        forest = TemporalForest(args.temporal_model)
     cap = cv2.VideoCapture(str(args.video))
     if not cap.isOpened():
         raise SystemExit(f"Could not open video: {args.video}")
@@ -58,7 +63,7 @@ def main():
     try:
         detect_live_frames(frames(), weights=args.weights, imgsz=args.imgsz, show=args.show,
                            debug=args.debug or args.trace, debug_interval=0.01 if args.trace else 2.0,
-                           on_event=alert, clock=lambda: timestamp[0])
+                           on_event=alert, clock=lambda: timestamp[0], forest=forest)
     finally:
         cap.release()
     print(f"Analyzed {count[0]} frames. Possible fall alerts: {len(events)}")

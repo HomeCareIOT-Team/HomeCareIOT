@@ -23,6 +23,7 @@ class PoseSample:
     # Box coordinates in units of image height, for short ID handoffs.
     box: tuple[float, float, float, float] | None = None
     pose_conf: float = 1.0
+    head_y: float | None = None
 
     @property
     def upright(self) -> bool:
@@ -97,7 +98,8 @@ class LiveFallMonitor:
         track = self.tracks.get(track_id)
         return track.evidence if track is not None else ""
 
-    def update(self, track_id: int, sample: PoseSample, confidence: float) -> tuple[bool, bool, str]:
+    def update(self, track_id: int, sample: PoseSample, confidence: float, *,
+               recovered: bool = False) -> tuple[bool, bool, str]:
         """Return visible, new alert, diagnostic reason. Times use a monotonic clock."""
         t = sample.t
         track = self.tracks.get(track_id)
@@ -108,7 +110,7 @@ class LiveFallMonitor:
             if confidence < self.person_conf:
                 return False, False, "weak new detection"
             track = self.tracks[track_id] = LiveTrack()
-        if confidence < self.person_conf * 0.55:
+        if confidence < self.person_conf * 0.55 and not (recovered and track.confirmed):
             return False, False, "weak detection"
         if not track.confirmed and confidence < self.person_conf:
             return False, False, "waiting for confident detection"
@@ -223,7 +225,9 @@ def pose_sample(box, points, point_conf, frame_height: int, t: float) -> PoseSam
         return None
     normalized_box = tuple(v / frame_height for v in (x1, y1, x2, y2))
     torso_conf = sum(float(point_conf[i]) for i in (5, 6, 11, 12)) / 4
-    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt, normalized_box, torso_conf)
+    face = [float(points[i][1]) for i in valid if i < 5 and points[i][1] > 0]
+    head = sum(face) / len(face) / frame_height if face else None
+    return PoseSample(t, hy / frame_height, height / frame_height, width / height, tilt, normalized_box, torso_conf, head)
 
 
 def detect_live_frames(
@@ -239,6 +243,8 @@ def detect_live_frames(
     on_event=None,
     clock=None,
     forest=None,
+    on_observation=None,
+    adaptive: bool = False,
 ) -> None:
     """Run the live screen. Only confirmed tracks appear in the preview."""
     import cv2
@@ -252,8 +258,11 @@ def detect_live_frames(
     torch.set_num_threads(2)
     live_clock = clock is None
     clock = clock or time.monotonic
-    model = YOLO(str(weights))
+    model = YOLO(str(weights), task="pose")
     monitor = LiveFallMonitor(person_conf)
+    if adaptive:
+        from adaptive_pose import AdaptiveTracker
+        tracker = AdaptiveTracker()
     next_debug = 0.0
     started = time.monotonic()
     processed = 0
@@ -266,8 +275,11 @@ def detect_live_frames(
             now = clock()
             processed += 1
             monitor.prune(now)
-            result = model.track(frame, persist=True, tracker="bytetrack.yaml", classes=[0],
-                                 conf=conf, iou=0.55, imgsz=imgsz, verbose=False)[0]
+            if adaptive:
+                result = tracker.predict(model, frame, now, monitor, conf, imgsz)
+            else:
+                result = model.track(frame, persist=True, tracker="bytetrack.yaml", classes=[0],
+                                     conf=conf, iou=0.55, imgsz=imgsz, verbose=False)[0]
             elapsed = time.monotonic() - started
             if live_clock and debug and not slow_warning and processed >= 5 and elapsed > 5 and processed / elapsed < 2:
                 print("Warning: processing is below 2 FPS; brief falls may be missed. "
@@ -293,13 +305,13 @@ def detect_live_frames(
                             diagnostics.append(f"ID {track_id} {score:.2f}: insufficient pose")
                             status.append((track_id, "insufficient pose"))
                             continue
-                        old_id = monitor.reconnect(track_id, sample, score, single_track=len(ids) == 1)
+                        old_id = None if adaptive else monitor.reconnect(track_id, sample, score, single_track=len(ids) == 1)
                         if old_id is not None:
                             if forest is not None:
                                 forest.reconnect(old_id, track_id)
                             diagnostics.append(f"relinked ID {old_id} to {track_id}")
                             status.append((track_id, "relinked"))
-                        accepted, alert, reason = monitor.update(track_id, sample, score)
+                        accepted, alert, reason = monitor.update(track_id, sample, score, recovered=adaptive)
                         if forest is not None and monitor.tracks.get(track_id) is not None and monitor.tracks[track_id].last_seen == now:
                             probability, alert, forest_reason = forest.update(track_id, sample, alert)
                             reason = f"{forest_reason}, RF={probability:.2f}" if probability is not None else forest_reason
@@ -310,6 +322,8 @@ def detect_live_frames(
                                            f"{monitor.evidence(track_id)}")
                         if accepted:
                             visible.append((i, track_id, box))
+                            if on_observation:
+                                on_observation(now, track_id, box, score, alert)
                         if alert and on_event is not None:
                             on_event({"track_id": track_id, "seconds": now,
                                       "fall_score": probability if forest is not None else None,

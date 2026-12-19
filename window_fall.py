@@ -17,7 +17,8 @@ class PortableForest:
     """Inference-only representation of a binary sklearn random forest."""
     n_features_in_ = len(FEATURE_NAMES)
 
-    def __init__(self, path):
+    def __init__(self, path, feature_names=FEATURE_NAMES):
+        self.n_features_in_ = len(feature_names)
         with np.load(path, allow_pickle=False) as data:
             self.roots = data["roots"].copy()
             self.left = data["left"].copy()
@@ -26,13 +27,13 @@ class PortableForest:
             self.threshold = data["threshold"].copy()
             self.probability = data["probability"].copy()
             self.classes_ = data["classes"].copy()
-            if tuple(data["feature_names"].tolist()) != FEATURE_NAMES:
+            if tuple(data["feature_names"].tolist()) != tuple(feature_names):
                 raise ValueError("Portable forest feature order does not match")
 
     def predict_proba(self, x):
         x = np.asarray(x, dtype=np.float32)
         if x.ndim != 2 or x.shape[1] != self.n_features_in_ or not np.isfinite(x).all():
-            raise ValueError("Expected finite rows of 10 features")
+            raise ValueError(f"Expected finite rows of {self.n_features_in_} features")
         results = []
         for row in x:
             nodes = self.roots.copy()
