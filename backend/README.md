@@ -3,8 +3,8 @@
 The server that connects the caregiver app, Mom's app and the Raspberry Pi.
 Built with FastAPI and PostgreSQL.
 
-So far this is the base: settings, database connection, logs, error handling
-and health checks. Sign-in, alerts and devices come in later phases.
+So far this is the base (settings, logs, error handling, health checks) and the
+[database](DATABASE.md). Sign-in, alerts and devices come in later phases.
 
 ## Run it
 
@@ -14,7 +14,7 @@ on Windows, Mac or Linux.
 1. Copy `.env.example` to `.env`.
 2. In `.env`, replace `change-me` with your own password, in both places. Use
    letters and digits only.
-3. Run `docker compose up --build`.
+3. Run `docker compose up --build`. It creates or updates the tables by itself.
 
 Then open:
 
@@ -41,13 +41,13 @@ Run these before committing. GitHub runs the same checks.
 ```bash
 ruff check .
 ruff format --check .
-mypy raaey_api tests
+mypy raaey_api tests migrations/env.py
 pytest
 pip-audit -r requirements.txt
 ```
 
 Tests that need a real database are skipped unless `TEST_DATABASE_URL` is set.
-Give it a separate database, never the one you use:
+Give it a separate database whose name ends in `_test`. The tests erase it:
 
 ```bash
 docker compose up -d db
@@ -75,10 +75,12 @@ raaey_api/
   main.py         Builds the API
   config.py       Settings and their safety checks
   database.py     PostgreSQL connection
+  models.py       The tables
   errors.py       The common error format
   logs.py         JSON logs
   middleware.py   Request IDs, request log, crash handling
   api/            Endpoints, one file per topic
+migrations/       Every change to the tables, in order
 tests/            Automatic tests
 ```
 

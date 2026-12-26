@@ -18,18 +18,30 @@ services:
       timeout: 3s
       retries: 20
 
-  api:
+  # Brings the database tables up to date, then stops.
+  migrate:
     build: .
-    environment:
+    image: raaey-api
+    command: ["alembic", "upgrade", "head"]
+    environment: &api-environment
       ENVIRONMENT: ${ENVIRONMENT:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+psycopg://raaey:${POSTGRES_PASSWORD}@db:5432/raaey
       CORS_ORIGINS: ${CORS_ORIGINS:-[]}
-    ports:
-      - "127.0.0.1:8000:8000"
+    healthcheck:
+      disable: true
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    image: raaey-api
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   db-data:
