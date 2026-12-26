@@ -1,0 +1,7 @@
+﻿video_id,local_start,omnifall_start,start_offset_s,local_end,omnifall_fall_end,omnifall_fallen_end,combined_start,combined_end,old_end_offset_s,mapped_end_offset_s,old_end_over_1s,mapped_end_over_1s
+Subject_1/Fall/01,3.4,2.28,-1.12,6.0,4.42,6.86,2.28,6.86,-1.58,0.86,True,False
+Subject_1/Fall/03,2.5,0.8,-1.7,5.0,3.28,5.92,0.8,5.92,-1.72,0.92,True,False
+Subject_1/Fall/04,2.3,0.72,-1.58,4.0,3.06,4.98,0.72,4.98,-0.94,0.98,False,False
+Subject_1/Fall/15,1.8,0.26,-1.54,6.0,3.62,6.0,0.26,6.0,-2.38,0.0,True,False
+Subject_1/Fall/16,2.8,1.52,-1.28,6.0,4.5,6.08,1.52,6.08,-1.5,0.08,True,False
+Subject_2/Fall/15,7.7,6.14,-1.56,11.0,9.54,11.66,6.14,11.66,-1.46,0.66,True,False

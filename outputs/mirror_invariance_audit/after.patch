@@ -1,0 +1,20 @@
+diff --git a/run_pi_camera.py b/run_pi_camera.py
+index 8396d8d..0ed2f98 100644
+--- a/run_pi_camera.py
++++ b/run_pi_camera.py
+@@ -106,6 +106,7 @@ def main() -> None:
+     args = parse_args()
+     alarm = FallAlarm()
+     if args.test_alarm:
++        print("HOMECARE_ALARM_V1", flush=True)
+         print("Playing a six-second alarm on the Pi's default audio output.", flush=True)
+         if not alarm.play():
+             raise SystemExit(1)
+@@ -168,6 +169,7 @@ def main() -> None:
+                 timings.append((captured, time.monotonic()))
+ 
+     def report_possible_fall(event: dict) -> None:
++        print("HOMECARE_ALARM_V1", flush=True)
+         alarm.trigger()
+         elapsed = time.monotonic() - started
+         print(
