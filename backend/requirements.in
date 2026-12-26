@@ -1,0 +1,6 @@
+# Direct dependencies. requirements.txt pins the exact tested versions.
+fastapi
+uvicorn[standard]
+pydantic-settings
+sqlalchemy[asyncio]
+psycopg[binary]

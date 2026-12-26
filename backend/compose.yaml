@@ -1,0 +1,35 @@
+# Runs the API and its database on your own computer: docker compose up --build
+name: raaey
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: raaey
+      POSTGRES_DB: raaey
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:5432:5432" # this computer only
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U raaey -d raaey"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+psycopg://raaey:${POSTGRES_PASSWORD}@db:5432/raaey
+      CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
