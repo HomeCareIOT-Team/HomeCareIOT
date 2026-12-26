@@ -1,10 +1,15 @@
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.engine import make_url
 
 from raaey_api.config import Environment, Settings
 from raaey_api.main import create_app
@@ -18,6 +23,8 @@ def make_settings(url: str = NO_DATABASE, **values: object) -> Settings:
         "environment": Environment.TEST,
         "database_url": SecretStr(url),
         "cors_origins": ["https://app.example.com"],
+        "secret_key": SecretStr("test-only-" * 5),
+        "firebase_project_id": "raaey-test",
     }
     return Settings(_env_file=None, **(defaults | values))  # type: ignore[arg-type]
 
@@ -39,3 +46,22 @@ def database_url() -> str:
     if not url:
         pytest.skip("TEST_DATABASE_URL is not set")
     return url
+
+
+def alembic_config(url: str) -> Config:
+    config = Config(Path(__file__).parents[1] / "alembic.ini")
+    config.attributes["url"] = url
+    return config
+
+
+@pytest.fixture(scope="session")
+def engine(database_url: str) -> Iterator[Engine]:
+    # These tests delete everything, so never run them on a normal database.
+    assert (make_url(database_url).database or "").endswith("_test")
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        connection.execute(text("DROP SCHEMA public CASCADE"))
+        connection.execute(text("CREATE SCHEMA public"))
+    command.upgrade(alembic_config(database_url), "head")
+    yield engine
+    engine.dispose()

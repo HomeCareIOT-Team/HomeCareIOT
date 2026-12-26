@@ -166,6 +166,7 @@ class Session(Row, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     # A stolen token shows up as somebody using the one before the current one.
     previous_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    rotated_at: Mapped[datetime | None]
     push_token: Mapped[str | None] = mapped_column(String(512), unique=True)
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
@@ -358,3 +359,13 @@ class Event(Row, Base):
     alert_id: Mapped[UUID | None]
     # Extra text for the line, such as the medicine name or who was called.
     detail: Mapped[str | None] = mapped_column(String(120))
+
+
+class RateLimit(Base):
+    """How often something was tried in a period. Holds no names or addresses."""
+
+    __tablename__ = "rate_limits"
+
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_ends_at: Mapped[datetime] = mapped_column(primary_key=True, index=True)
+    count: Mapped[int] = mapped_column(server_default=text("1"))

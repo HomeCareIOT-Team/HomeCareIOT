@@ -3,8 +3,9 @@
 The server that connects the caregiver app, Mom's app and the Raspberry Pi.
 Built with FastAPI and PostgreSQL.
 
-So far this is the base (settings, logs, error handling, health checks) and the
-[database](DATABASE.md). Sign-in, alerts and devices come in later phases.
+So far this is the base (settings, logs, error handling, health checks), the
+[database](DATABASE.md), and [sign-in and linking](SIGN_IN.md). Alerts and the
+apps' connection come in later phases.
 
 ## Run it
 
@@ -14,7 +15,8 @@ on Windows, Mac or Linux.
 1. Copy `.env.example` to `.env`.
 2. In `.env`, replace `change-me` with your own password, in both places. Use
    letters and digits only.
-3. Run `docker compose up --build`. It creates or updates the tables by itself.
+3. Make a `SECRET_KEY` with the command shown in `.env`, and paste it there.
+4. Run `docker compose up --build`. It creates or updates the tables by itself.
 
 Then open:
 
@@ -60,6 +62,8 @@ export TEST_DATABASE_URL=postgresql+psycopg://raaey:YOUR_PASSWORD@localhost:5432
 | Name | Needed | Meaning |
 |---|---|---|
 | `DATABASE_URL` | Yes | Database address, starting with `postgresql+psycopg://` |
+| `SECRET_KEY` | Yes | At least 32 characters. Protects sign-ins and link codes |
+| `FIREBASE_PROJECT_ID` | For sign-in | From the Firebase console. Sign-in is off without it |
 | `ENVIRONMENT` | No | `development` (default), `test` or `production` |
 | `LOG_LEVEL` | No | `DEBUG`, `INFO` (default), `WARNING` or `ERROR` |
 | `CORS_ORIGINS` | No | Web pages allowed to call the API. Phone apps don't need it |
@@ -79,6 +83,10 @@ raaey_api/
   errors.py       The common error format
   logs.py         JSON logs
   middleware.py   Request IDs, request log, crash handling
+  security.py     Tokens, keys and codes
+  firebase.py     Checks the proof from Firebase
+  limits.py       Slows down guessing
+  dependencies.py Who is calling and what they may touch
   api/            Endpoints, one file per topic
 migrations/       Every change to the tables, in order
 tests/            Automatic tests

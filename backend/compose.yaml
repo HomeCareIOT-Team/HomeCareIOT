@@ -28,6 +28,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql+psycopg://raaey:${POSTGRES_PASSWORD}@db:5432/raaey
       CORS_ORIGINS: ${CORS_ORIGINS:-[]}
+      SECRET_KEY: ${SECRET_KEY:?Add SECRET_KEY to .env, see .env.example}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
     healthcheck:
       disable: true
     depends_on:

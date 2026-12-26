@@ -4,7 +4,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal, Self
 
-from pydantic import SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -24,6 +24,16 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_url: SecretStr
     cors_origins: list[str] = []
+    # Signs access tokens and protects link codes. Changing it signs everyone out
+    # for a moment (apps recover by themselves) and cancels unused link codes.
+    secret_key: SecretStr = Field(min_length=32)
+    # Sign-in is switched off until this is set.
+    firebase_project_id: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
+
+    @field_validator("firebase_project_id", mode="before")
+    @classmethod
+    def empty_means_off(cls, value: object) -> object:
+        return value or None
 
     @property
     def is_production(self) -> bool:

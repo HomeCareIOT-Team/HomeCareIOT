@@ -2,14 +2,11 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import Engine, create_engine, inspect, select, text
-from sqlalchemy.engine import make_url
+from sqlalchemy import Engine, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as Db
 
@@ -35,29 +32,11 @@ from raaey_api.models import (
     Session,
     User,
 )
+from tests.conftest import alembic_config
 
 pytestmark = pytest.mark.database
 
 NOW = datetime(2026, 12, 26, 12, 0, tzinfo=UTC)
-
-
-def alembic_config(url: str) -> Config:
-    config = Config(Path(__file__).parents[1] / "alembic.ini")
-    config.attributes["url"] = url
-    return config
-
-
-@pytest.fixture(scope="module")
-def engine(database_url: str) -> Iterator[Engine]:
-    # These tests delete everything, so never run them on a normal database.
-    assert (make_url(database_url).database or "").endswith("_test")
-    engine = create_engine(database_url)
-    with engine.begin() as connection:
-        connection.execute(text("DROP SCHEMA public CASCADE"))
-        connection.execute(text("CREATE SCHEMA public"))
-    command.upgrade(alembic_config(database_url), "head")
-    yield engine
-    engine.dispose()
 
 
 @pytest.fixture

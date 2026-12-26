@@ -6,15 +6,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from raaey_api.api import health
+from raaey_api.api import auth, devices, health, homes
 from raaey_api.config import Settings, get_settings
 from raaey_api.database import Database
 from raaey_api.errors import install_error_handlers
+from raaey_api.firebase import Firebase
+from raaey_api.limits import Limiter
 from raaey_api.logs import configure_logging
 from raaey_api.middleware import HEADER, RequestContextMiddleware
+from raaey_api.security import Secrets
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, firebase: Firebase | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
     database = Database(settings.database_url.get_secret_value())
@@ -33,9 +36,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None if settings.is_production else "/openapi.json",
     )
+    secrets = Secrets(settings.secret_key.get_secret_value())
     app.state.database = database
+    app.state.secrets = secrets
+    app.state.firebase = firebase or Firebase(settings.firebase_project_id)
+    app.state.limiter = Limiter(database, secrets)
     install_error_handlers(app)
-    app.include_router(health.router)
+    for router in (health.router, auth.router, homes.router, devices.router):
+        app.include_router(router)
     # The last one added runs first: every response gets an ID, even a refusal.
     if settings.cors_origins:
         app.add_middleware(

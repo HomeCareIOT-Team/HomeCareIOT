@@ -17,8 +17,9 @@ PostgreSQL. The tables are defined in `raaey_api/models.py`.
 | `alerts` | Possible falls and help requests |
 | `alert_deliveries` | Each try at telling a caregiver |
 | `events` | The timeline shown in the apps |
+| `rate_limits` | Counts of recent tries, without addresses or names |
 
-Everything except `users` and `sessions` belongs to one home.
+Everything except `users`, `sessions` and `rate_limits` belongs to one home.
 
 ## Rules the database enforces
 
@@ -42,7 +43,7 @@ These hold even if the API code has a bug:
 Edit `models.py`, then:
 
 ```bash
-alembic revision --autogenerate --rev-id 0002 -m "short description"
+alembic revision --autogenerate --rev-id 0003 -m "short description"
 alembic upgrade head
 ```
 
