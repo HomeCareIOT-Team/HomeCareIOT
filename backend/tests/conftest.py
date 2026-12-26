@@ -12,7 +12,10 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
 from raaey_api.config import Environment, Settings
+from raaey_api.firebase import Firebase
 from raaey_api.main import create_app
+from raaey_api.models import Base
+from tests.helpers import PROJECT, FakeGoogleKeys
 
 # Nothing listens on port 1, so this database is always unreachable.
 NO_DATABASE = "postgresql+psycopg://raaey:secret-pw@127.0.0.1:1/raaey"
@@ -65,3 +68,16 @@ def engine(database_url: str) -> Iterator[Engine]:
     command.upgrade(alembic_config(database_url), "head")
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def keys() -> FakeGoogleKeys:
+    return FakeGoogleKeys()
+
+
+@pytest.fixture
+def api(engine: Engine, database_url: str, keys: FakeGoogleKeys) -> Iterator[TestClient]:
+    with engine.begin() as connection:
+        connection.execute(text(f"TRUNCATE {', '.join(Base.metadata.tables)} CASCADE"))
+    with TestClient(create_app(make_settings(database_url), Firebase(PROJECT, keys))) as client:
+        yield client

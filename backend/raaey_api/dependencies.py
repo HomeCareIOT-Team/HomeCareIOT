@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from raaey_api.errors import ApiError
 from raaey_api.firebase import Firebase
 from raaey_api.limits import Limiter
-from raaey_api.models import Device, Home, HomeMember, Session, User
+from raaey_api.models import Device, DeviceKind, Home, HomeMember, Session, User
 from raaey_api.security import DEVICE_KEY_PREFIX, Secrets, hash_token
 
 
@@ -65,11 +65,7 @@ class Caregiver:
     session: Session
 
 
-async def _caregiver(credentials: Credentials, db: Db, secrets: SecretsDep) -> Caregiver:
-    session_id = secrets.session_id(credentials.credentials) if credentials else None
-    if session_id is None:
-        raise not_signed_in()
-    # Looked up every time, so signing out works at once.
+async def find_caregiver(db: AsyncSession, session_id: UUID) -> Caregiver | None:
     row = (
         await db.execute(
             select(User, Session)
@@ -81,30 +77,54 @@ async def _caregiver(credentials: Credentials, db: Db, secrets: SecretsDep) -> C
             )
         )
     ).one_or_none()
-    if row is None:
+    return Caregiver(user=row[0], session=row[1]) if row else None
+
+
+async def _caregiver(credentials: Credentials, db: Db, secrets: SecretsDep) -> Caregiver:
+    session_id = secrets.session_id(credentials.credentials) if credentials else None
+    # Looked up every time, so signing out works at once.
+    caregiver = await find_caregiver(db, session_id) if session_id else None
+    if caregiver is None:
         raise not_signed_in()
-    return Caregiver(user=row[0], session=row[1])
+    return caregiver
 
 
 CurrentCaregiver = Annotated[Caregiver, Depends(_caregiver)]
 
 
-async def _device(credentials: Credentials, db: Db) -> Device:
-    key = credentials.credentials if credentials else ""
-    if not key.startswith(DEVICE_KEY_PREFIX):
-        raise not_signed_in()
+async def find_device(db: AsyncSession, key: str) -> Device | None:
+    """The linked device with this key. Also notes that it was just seen."""
     device = await db.scalar(
         select(Device).where(Device.key_hash == hash_token(key), Device.revoked_at.is_(None))
     )
     if device is None:
-        raise ApiError(401, "device_unlinked", "This device is not linked to a home")
+        return None
     now = datetime.now(UTC)
     if device.last_seen_at is None or now - device.last_seen_at > timedelta(seconds=30):
         await db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
     return device
 
 
+async def _device(credentials: Credentials, db: Db) -> Device:
+    key = credentials.credentials if credentials else ""
+    if not key.startswith(DEVICE_KEY_PREFIX):
+        raise not_signed_in()
+    device = await find_device(db, key)
+    if device is None:
+        raise ApiError(401, "device_unlinked", "This device is not linked to a home")
+    return device
+
+
 CurrentDevice = Annotated[Device, Depends(_device)]
+
+
+async def _parent_phone(device: CurrentDevice) -> Device:
+    if device.kind is not DeviceKind.PARENT_PHONE:
+        raise ApiError(403, "not_allowed", "Only the parent's phone can do this")
+    return device
+
+
+ParentPhone = Annotated[Device, Depends(_parent_phone)]
 
 
 async def _member_home(home_id: UUID, caregiver: CurrentCaregiver, db: Db) -> Home:

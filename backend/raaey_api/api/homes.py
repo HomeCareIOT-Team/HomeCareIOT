@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from raaey_api.dependencies import CurrentCaregiver, Db, LimiterDep, MemberHome, SecretsDep
 from raaey_api.errors import ApiError
+from raaey_api.live import Topic, announce
 from raaey_api.models import Device, DeviceKind, Home, HomeMember, LinkCode, User
 from raaey_api.security import new_link_code
 
@@ -18,7 +19,14 @@ router = APIRouter(tags=["homes"])
 
 LINK_CODE_LIFETIME = timedelta(minutes=30)
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+# No control characters: PostgreSQL can't store a null, and the rest are never
+# part of a name.
+Name = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=80, pattern=r"^[^\x00-\x1f\x7f]+$"
+    ),
+]
 
 
 class HomeOut(BaseModel):
@@ -87,12 +95,16 @@ async def get_me(caregiver: CurrentCaregiver, db: Db) -> Me:
 @router.patch("/me")
 async def change_my_name(body: NameChange, caregiver: CurrentCaregiver, db: Db) -> Me:
     caregiver.user.name = body.name
-    return await _me(db, caregiver.user)
+    me = await _me(db, caregiver.user)
+    for home in me.homes:
+        await announce(db, home.id, Topic.HOME)
+    return me
 
 
 @router.patch("/homes/{home_id}")
-async def change_home(body: HomeChange, home: MemberHome) -> HomeOut:
+async def change_home(body: HomeChange, home: MemberHome, db: Db) -> HomeOut:
     home.parent_name = body.parent_name
+    await announce(db, home.id, Topic.HOME)
     return HomeOut.model_validate(home)
 
 
@@ -159,3 +171,4 @@ async def unlink_device(device_id: UUID, home: MemberHome, db: Db) -> None:
         raise ApiError(404, "not_found", "Device not found")
     device.revoked_at = datetime.now(UTC)
     device.push_token = None
+    await announce(db, home.id, Topic.DEVICES)

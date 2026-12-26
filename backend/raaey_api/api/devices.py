@@ -17,6 +17,7 @@ from raaey_api.dependencies import (
     SecretsDep,
 )
 from raaey_api.errors import ApiError
+from raaey_api.live import Topic, announce
 from raaey_api.models import Device, DeviceKind, Home, HomeMember, LinkCode, User
 from raaey_api.security import hash_token, new_device_key
 
@@ -92,6 +93,7 @@ async def link(
     )
     db.add(device)
     await db.flush()
+    await announce(db, device.home_id, Topic.DEVICES)
     return Linked(device_id=device.id, device_key=key)
 
 

@@ -1,7 +1,7 @@
 """Sign-in and linking, tried the right way and the ways an attacker would."""
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from uuid import uuid4
@@ -9,109 +9,25 @@ from uuid import uuid4
 import httpx2
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from raaey_api.firebase import Firebase
 from raaey_api.main import create_app
-from raaey_api.models import Base
 from raaey_api.security import Secrets
 from tests.conftest import make_settings
+from tests.helpers import (
+    WRONG_KEY,
+    Caregiver,
+    FakeGoogleKeys,
+    auth,
+    error_code,
+    link,
+    proof,
+    refresh,
+    sign_in,
+)
 
 pytestmark = pytest.mark.database
-
-PROJECT = "raaey-test"
-GOOGLE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-WRONG_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-class FakeGoogleKeys:
-    """Stands in for Google's public keys."""
-
-    offline = False
-
-    def get_signing_key_from_jwt(self, token: str) -> jwt.PyJWK:
-        if self.offline:
-            raise jwt.PyJWKClientConnectionError("offline")
-        jwt.get_unverified_header(token)
-        jwk = jwt.algorithms.RSAAlgorithm.to_jwk(GOOGLE_KEY.public_key(), as_dict=True)
-        return jwt.PyJWK({**jwk, "alg": "RS256"})
-
-
-def proof(phone: str = "+201012345678", key: Any = GOOGLE_KEY, **changes: Any) -> str:
-    now = int(time.time())
-    claims = {
-        "iss": f"https://securetoken.google.com/{PROJECT}",
-        "aud": PROJECT,
-        "sub": f"uid-{phone}",
-        "iat": now,
-        "exp": now + 3600,
-        "auth_time": now,
-        "phone_number": phone,
-        "firebase": {"sign_in_provider": "phone"},
-    }
-    claims = {name: value for name, value in (claims | changes).items() if value is not None}
-    return jwt.encode(claims, key, "RS256", headers={"kid": "test"})
-
-
-@pytest.fixture
-def keys() -> FakeGoogleKeys:
-    return FakeGoogleKeys()
-
-
-@pytest.fixture
-def api(engine: Engine, database_url: str, keys: FakeGoogleKeys) -> Iterator[TestClient]:
-    with engine.begin() as connection:
-        connection.execute(text(f"TRUNCATE {', '.join(Base.metadata.tables)} CASCADE"))
-    with TestClient(create_app(make_settings(database_url), Firebase(PROJECT, keys))) as client:
-        yield client
-
-
-def auth(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
-
-
-def error_code(response: httpx2.Response) -> str:
-    code: str = response.json()["error"]["code"]
-    return code
-
-
-def sign_in(api: TestClient, phone: str = "+201012345678") -> dict[str, Any]:
-    response = api.post("/auth/sign-in", json={"firebase_token": proof(phone)})
-    assert response.status_code == 200, response.text
-    tokens: dict[str, Any] = response.json()
-    return tokens
-
-
-def refresh(api: TestClient, token: str) -> httpx2.Response:
-    return api.post("/auth/refresh", json={"refresh_token": token})
-
-
-class Caregiver:
-    def __init__(self, api: TestClient, phone: str = "+201012345678") -> None:
-        self.api = api
-        self.tokens = sign_in(api, phone)
-        self.headers = auth(self.tokens["access_token"])
-        self.home: str = api.get("/me", headers=self.headers).json()["homes"][0]["id"]
-
-    def code(self, kind: str = "parent_phone") -> str:
-        response = self.api.post(
-            f"/homes/{self.home}/link-codes", json={"kind": kind}, headers=self.headers
-        )
-        assert response.status_code == 201, response.text
-        code: str = response.json()["code"]
-        return code
-
-    def devices(self) -> list[dict[str, Any]]:
-        url = f"/homes/{self.home}/devices"
-        devices: list[dict[str, Any]] = self.api.get(url, headers=self.headers).json()
-        return devices
-
-
-def link(api: TestClient, code: str, kind: str = "parent_phone") -> httpx2.Response:
-    return api.post("/device/link", json={"code": code, "kind": kind, "name": "Phone"})
-
 
 # ------------------------------------------------------------------ sign-in
 
@@ -305,6 +221,7 @@ def test_names_can_be_changed(api: TestClient) -> None:
     assert api.get("/me", headers=ahmed.headers).json()["homes"][0]["parent_name"] == "سعاد"
     assert api.patch("/me", json={"name": "   "}, headers=ahmed.headers).status_code == 422
     assert api.patch("/me", json={"name": "x" * 81}, headers=ahmed.headers).status_code == 422
+    assert api.patch("/me", json={"name": "a\x00b"}, headers=ahmed.headers).status_code == 422
 
 
 def test_one_family_cannot_reach_another(api: TestClient) -> None:

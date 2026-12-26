@@ -4,8 +4,8 @@ The server that connects the caregiver app, Mom's app and the Raspberry Pi.
 Built with FastAPI and PostgreSQL.
 
 So far this is the base (settings, logs, error handling, health checks), the
-[database](DATABASE.md), and [sign-in and linking](SIGN_IN.md). Alerts and the
-apps' connection come in later phases.
+[database](DATABASE.md), [sign-in and linking](SIGN_IN.md), and
+[alerts with live updates](ALERTS.md). The apps are connected in a later phase.
 
 ## Run it
 
@@ -86,6 +86,7 @@ raaey_api/
   security.py     Tokens, keys and codes
   firebase.py     Checks the proof from Firebase
   limits.py       Slows down guessing
+  live.py         Tells connected phones what changed
   dependencies.py Who is calling and what they may touch
   api/            Endpoints, one file per topic
 migrations/       Every change to the tables, in order
