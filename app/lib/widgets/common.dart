@@ -562,3 +562,22 @@ class Frosted extends StatelessWidget {
     );
   }
 }
+
+/// A quiet line saying that what's next to it isn't real yet.
+class InfoNote extends StatelessWidget {
+  const InfoNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline_rounded, size: 18, color: RaaeyColors.amberText),
+        const SizedBox(width: 7),
+        Expanded(child: Text(text, style: rx(13, color: RaaeyColors.amberText, height: 1.45))),
+      ],
+    );
+  }
+}

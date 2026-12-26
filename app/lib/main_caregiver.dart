@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'data/local_settings.dart';
+import 'data/start.dart';
 import 'models/care_models.dart';
 import 'state/app_state.dart';
 
@@ -11,6 +12,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final locale = await LocalSettings.loadLocale();
-  final signedIn = await LocalSettings.loadSignedIn();
-  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('ar'), signedIn: signedIn)));
+  final (service, signedIn) = await startService(AppMode.caregiver);
+  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('ar'), service: service, signedIn: signedIn)));
 }

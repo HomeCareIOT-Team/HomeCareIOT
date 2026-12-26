@@ -4,16 +4,32 @@ The front end of Raaey: two apps built from one codebase, the **caregiver app**
 and the parent's **simple app**, built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
 English available from Settings.
 
-Everything currently runs on **sample data**. All data goes through one
-interface, `RaaeyService` (`lib/data/raaey_service.dart`); connecting the Raaey
-backend (sensors, fall detection, routine and alert models in this repository)
-means writing one class that implements it. Until then `SampleRaaeyService`
-answers with `lib/data/sample_data.dart` and keeps the caregiver's routine
-changes on the phone between launches. The language picked in Settings is also
-remembered.
+All data goes through one interface, `RaaeyService`
+(`lib/data/raaey_service.dart`). There are two versions of it:
 
-While data loads the apps show a loading screen; when it can't load they show
-an offline or error screen with "Try again", and a failed save says so.
+- **Connected** (`ApiRaaeyService`): sign-in, linking Mom's phone, "I need help",
+  possible falls, alerts, the timeline and the device list come from `../backend`.
+- **Sample data** (`SampleRaaeyService`): used when the app is built without a
+  backend address, for showing the design. The two apps don't talk to each other.
+
+## Connecting to the backend
+
+1. Copy `config.example.json` to `config.json` (Git ignores it) and fill it in. The
+   Firebase values are in the Firebase console, under Project settings → Your apps.
+2. Start the backend (see `../backend/README.md`).
+3. Run with the settings:
+
+```bash
+flutter run --dart-define-from-file=config.json
+```
+
+On a real phone `localhost` is the phone itself, so use the backend's own address.
+Release builds refuse an address that isn't `https://`.
+
+What isn't real yet in a connected app says so on the screen: rooms, live view,
+sleep and routine scores, and the camera switch. Mom's routine is kept only on the
+caregiver's phone. **A caregiver whose app is closed is not told about an alert**
+until push notifications are added.
 
 ## What's included
 
@@ -40,9 +56,8 @@ Parent's simple mode
 **First launch.** The caregiver signs in with a mobile number and a code sent by
 SMS, then sees a one-time code to type on Mom's phone (shown again any time
 from Settings → Mom's phone; Settings also has Sign out). Mom's app asks for
-that code once, then always opens straight to her home screen. Until the
-backend sends real texts, every code is accepted except `000000`, which shows
-the "wrong code" message.
+that code once, then always opens straight to her home screen. On sample data
+every code is accepted except `000000`, which shows the "wrong code" message.
 
 Each app has its own entry point:
 
@@ -51,12 +66,9 @@ Each app has its own entry point:
 | Caregiver | `lib/main_caregiver.dart` | `flutter run` (or `-t lib/main_caregiver.dart`) |
 | Parent | `lib/main_parent.dart` | `flutter run -t lib/main_parent.dart` |
 
-Until the backend is connected the two apps don't talk to each other: "I need
-help" on the parent's phone does not yet reach the caregiver's phone.
-
 ## Getting started
 
-Requires Flutter 3.24 or newer.
+Requires Flutter 3.44 or newer.
 
 The Android and iOS project folders are not committed yet. Generate them once
 (this keeps every existing file) and commit the result:
@@ -91,7 +103,7 @@ lib/
   theme/                     Colour tokens, shadows, Readex Pro text styles
   l10n/app_strings.dart      Every string in Arabic and English
   models/care_models.dart    Routine items, alerts, log entries…
-  data/                      RaaeyService (backend interface), sample service, saved settings
+  data/                      RaaeyService, the backend and sample versions, saved settings
   state/                     AppState (all behaviour) and presenters
   widgets/                   Shared building blocks (cards, rings, timeline…)
   features/caregiver/        Caregiver screens and sheets

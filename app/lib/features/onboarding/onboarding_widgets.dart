@@ -392,3 +392,45 @@ class CodeField extends StatelessWidget {
     );
   }
 }
+
+/// The caregiver's own name.
+class NameField extends StatelessWidget {
+  const NameField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.onSubmitted,
+    required this.onEdited,
+    required this.hasError,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final VoidCallback onSubmitted;
+  final VoidCallback onEdited;
+  final bool hasError;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      autofocus: true,
+      textCapitalization: TextCapitalization.words,
+      autofillHints: const [AutofillHints.givenName],
+      inputFormatters: [LengthLimitingTextInputFormatter(40)],
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => onSubmitted(),
+      onChanged: (_) => onEdited(),
+      style: rx(20, weight: FontWeight.w600, color: RaaeyColors.navy),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: rx(20, color: RaaeyColors.inkMuted),
+        filled: true,
+        fillColor: RaaeyColors.inputFill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        enabledBorder: _border(hasError ? RaaeyColors.critical : RaaeyColors.warmBorder, 16),
+        focusedBorder: _border(hasError ? RaaeyColors.critical : RaaeyColors.emerald, 16),
+      ),
+    );
+  }
+}

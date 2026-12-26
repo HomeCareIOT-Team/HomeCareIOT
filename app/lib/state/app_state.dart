@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/local_settings.dart';
 import '../data/raaey_service.dart';
@@ -8,14 +9,16 @@ import '../data/sample_data.dart';
 import '../data/sample_service.dart';
 import '../l10n/app_strings.dart';
 import '../models/care_models.dart';
+import '../models/home_status.dart';
+import '../utils/formatters.dart';
 
 /// Whether the app's data is ready to show.
 enum LoadStatus { loading, ready, offline, failed }
 
 /// App-wide state for the caregiver app and the parent's simple mode.
 ///
-/// Mirrors the behaviour of the v2 prototype. Data comes from [service],
-/// which answers with sample data until the Raaey backend is connected.
+/// Mirrors the behaviour of the v2 prototype. Data comes from [service]: the
+/// Raaey backend ([isLive]), or sample data when the app was built without one.
 class AppState extends ChangeNotifier {
   AppState({
     Locale locale = const Locale('ar'),
@@ -23,13 +26,25 @@ class AppState extends ChangeNotifier {
     RaaeyService? service,
     bool signedIn = false,
     bool linked = false,
+    this.now = DateTime.now,
+    Future<bool> Function(Uri)? openUrl,
   })  : _locale = locale,
         _mode = mode,
         _signedIn = signedIn,
         _linked = linked,
+        _openUrl = openUrl ?? launchUrl,
         service = service ?? SampleRaaeyService();
 
   final RaaeyService service;
+
+  /// The current time. Tests set their own.
+  final DateTime Function() now;
+  final Future<bool> Function(Uri) _openUrl;
+
+  LiveRaaeyService? get _live => service is LiveRaaeyService ? service as LiveRaaeyService : null;
+
+  /// Connected to the backend, rather than showing sample data.
+  bool get isLive => service is LiveRaaeyService;
 
   static const toastDuration = Duration(milliseconds: 2600);
 
@@ -56,6 +71,23 @@ class AppState extends ChangeNotifier {
   int _nextRoutineId = 100;
   int _resetGeneration = 0;
 
+  // Only used when [isLive].
+  static const _checkEvery = Duration(seconds: 60);
+  static const _retryAfter = Duration(seconds: 5);
+  StreamSubscription<ServiceUpdate>? _updates;
+  Timer? _checkTimer;
+  Timer? _retryTimer;
+  HomeStatus? _home;
+  bool _online = false;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
+  bool _disposed = false;
+  HelpStatus _help = HelpStatus.none;
+  String? _helpAlertId;
+  int _deliveries = 0;
+  final Set<String> _answeredFalls = {};
+  final Set<String> _seenHere = {};
+
   LoadStatus get status => _status;
 
   /// Caregiver app: whether the caregiver has signed in on this phone.
@@ -71,9 +103,30 @@ class AppState extends ChangeNotifier {
   /// Goes up each time a different screen is opened, so screens can replay
   /// their entrance animations.
   int get screenVisits => _screenVisits;
-  bool get alertActive => _alertActive;
-  AlertKind get alertKind => _alertKind;
-  bool get isFall => _alertKind == AlertKind.fall;
+  bool get alertActive => isLive ? currentAlert != null : _alertActive;
+  AlertKind get alertKind => currentAlert?.kind ?? _alertKind;
+  bool get isFall => alertKind == AlertKind.fall;
+
+  /// What the backend last told us. Null until the first answer.
+  HomeStatus? get home => _home;
+
+  /// Whether changes reach this phone at once right now.
+  bool get online => _online;
+
+  /// The real alert to show first. Null on sample data.
+  CareAlert? get currentAlert => _home?.current;
+
+  /// How far Mom's request for help has got (Mom's app).
+  HelpStatus get help => _help;
+
+  /// Mom's request once the backend has it, with who has seen it.
+  CareAlert? get helpAlert => _helpAlertId == null ? null : _home?.alert(_helpAlertId!);
+
+  /// Mom's phone, once it is linked (caregiver app).
+  LinkedDevice? get momPhone => _home?.devices.where((d) => !d.isCamera).firstOrNull;
+
+  /// The person Mom calls first.
+  Contact? get firstContact => _home?.caregivers.firstOrNull;
   bool get cameraOn => _cameraOn;
   ParentScreen get parentScreen => _parentScreen;
   CallTarget get callTarget => _callTarget;
@@ -92,15 +145,20 @@ class AppState extends ChangeNotifier {
         _ => _screen,
       };
 
-  bool get showMedStrip => !_alertActive && !_medTaken;
+  bool get showMedStrip => !isLive && !_alertActive && !_medTaken;
+
+  int get _nowMinutes => isLive ? now().hour * 60 + now().minute : SampleData.nowMinutes;
+
+  /// Days are counted from Saturday; Dart counts them from Monday as 1.
+  int get _todayIndex => isLive ? (now().weekday + 1) % 7 : SampleData.todayIndex;
 
   List<RoutineItem> get routine =>
       List.of(_routine)..sort((a, b) => a.minutes.compareTo(b.minutes));
 
   RoutineItem? get nextRoutineItem {
     for (final item in routine) {
-      if (item.minutes > SampleData.nowMinutes &&
-          item.days.contains(SampleData.todayIndex)) {
+      if (item.minutes > _nowMinutes &&
+          item.days.contains(_todayIndex)) {
         return item;
       }
     }
@@ -111,8 +169,8 @@ class AppState extends ChangeNotifier {
     for (final item in routine) {
       if (item.type == RoutineType.med &&
           item.remind &&
-          item.minutes > SampleData.nowMinutes &&
-          item.days.contains(SampleData.todayIndex)) {
+          item.minutes > _nowMinutes &&
+          item.days.contains(_todayIndex)) {
         return item;
       }
     }
@@ -136,6 +194,7 @@ class AppState extends ChangeNotifier {
   /// Loads the app's data, showing the loading screen until it arrives and
   /// the offline or error screen if it can't. Also used by "Try again".
   Future<void> load() async {
+    if (isLive) return _loadLive();
     if (_status != LoadStatus.loading) {
       _status = LoadStatus.loading;
       notifyListeners();
@@ -149,6 +208,210 @@ class AppState extends ChangeNotifier {
       _status = e.problem == ServiceProblem.offline ? LoadStatus.offline : LoadStatus.failed;
     }
     notifyListeners();
+  }
+
+  // -------------------------------------------------------------------- live
+
+  Future<void> _loadLive() async {
+    final live = _live!;
+    _status = LoadStatus.loading;
+    notifyListeners();
+    _updates ??= live.updates.listen(_onUpdate);
+    _checkTimer ??= Timer.periodic(_checkEvery, (_) => _refresh());
+    _routine = List.of((await live.load()).routine);
+    _nextRoutineId = _routine.fold(_nextRoutineId, (n, item) => item.id >= n ? item.id + 1 : n);
+    if (_disposed) return;
+    if (_mode == AppMode.parent) {
+      // Mom can always ask for help and call, even without internet.
+      _home ??= await live.remembered();
+      if (_disposed) return;
+      _status = LoadStatus.ready;
+      notifyListeners();
+    }
+    await live.connect();
+    await _refresh();
+  }
+
+  void _onUpdate(ServiceUpdate update) {
+    switch (update) {
+      case ConnectionChanged(:final online):
+        if (online == _online) return;
+        _online = online;
+      case HomeChanged():
+        _refresh();
+        return;
+      case HelpProgress(:final status, :final alert):
+        _onHelpProgress(status, alert);
+      case SignedOut():
+        _forgetHome();
+        if (_mode == AppMode.parent) {
+          _linked = false;
+          LocalSettings.saveLinked(false);
+        } else {
+          _signedIn = false;
+          LocalSettings.saveSignedIn(false);
+        }
+    }
+    notifyListeners();
+  }
+
+  void _onHelpProgress(HelpStatus status, CareAlert? alert) {
+    // Also shown when the app opens with a request that is still on its way.
+    if (_help == HelpStatus.none && status != HelpStatus.none) {
+      _parentScreen = ParentScreen.helpSent;
+    }
+    _help = status;
+    if (alert != null) {
+      _deliveries++;
+      _helpAlertId = alert.id;
+      _home = (_home ?? const HomeStatus()).withAlert(alert);
+    }
+  }
+
+  /// Gets the current state. Asked again while busy, it runs once more after.
+  Future<void> _refresh() async {
+    if (_refreshing) {
+      _refreshAgain = true;
+      return;
+    }
+    _refreshing = true;
+    _retryTimer?.cancel();
+    do {
+      _refreshAgain = false;
+      final deliveries = _deliveries;
+      try {
+        final home = await _live!.loadStatus();
+        if (_disposed || !(_signedIn || _linked)) break;
+        if (deliveries != _deliveries) {
+          // Read before Mom's request arrived, so it isn't in there.
+          _refreshAgain = true;
+          continue;
+        }
+        _applyHome(home);
+        _status = LoadStatus.ready;
+      } on Object catch (e) {
+        if (_disposed) break;
+        final problem = e is ServiceException ? e.problem : ServiceProblem.failed;
+        if (problem != ServiceProblem.signedOut) {
+          _retryTimer = Timer(_retryAfter, _refresh);
+          if (_home == null && _status != LoadStatus.ready) {
+            _status = problem == ServiceProblem.offline ? LoadStatus.offline : LoadStatus.failed;
+          }
+        }
+      }
+      notifyListeners();
+    } while (_refreshAgain && !_disposed);
+    _refreshing = false;
+  }
+
+  void _applyHome(HomeStatus home) {
+    final before = _home;
+    _home = home;
+    if (_mode == AppMode.caregiver) {
+      // Opened here, but telling the backend failed at the time.
+      for (final alert in home.alerts) {
+        if (!alert.seen && !alert.resolved && _seenHere.contains(alert.id)) _tellSeen(alert.id);
+      }
+      return;
+    }
+    final helpId = _helpAlertId;
+    if (helpId != null && _help == HelpStatus.delivered) {
+      final request = home.alert(helpId);
+      if (request == null) {
+        // Closed by a caregiver.
+        _help = HelpStatus.none;
+        _helpAlertId = null;
+        if (_parentScreen == ParentScreen.helpSent) _parentScreen = ParentScreen.home;
+      } else if (request.seen && before?.alert(helpId)?.seen == false) {
+        _parentScreen = ParentScreen.helpSent;
+      }
+    }
+    final fall = _openFall;
+    if (fall != null && _parentScreen != ParentScreen.helpSent) {
+      _parentScreen = ParentScreen.prompt;
+    } else if (fall == null && _parentScreen == ParentScreen.prompt) {
+      _parentScreen = ParentScreen.home;
+    }
+  }
+
+  /// A possible fall that Mom hasn't answered on this phone.
+  CareAlert? get _openFall => _home?.alerts
+      .where((a) => a.kind == AlertKind.fall && !a.resolved && !_answeredFalls.contains(a.id))
+      .firstOrNull;
+
+  void _forgetHome() {
+    _updates?.cancel();
+    _updates = null;
+    _checkTimer?.cancel();
+    _checkTimer = null;
+    _retryTimer?.cancel();
+    _home = null;
+    _online = false;
+    _help = HelpStatus.none;
+    _helpAlertId = null;
+    _screen = CareScreen.home;
+    _parentScreen = ParentScreen.home;
+    _status = LoadStatus.loading;
+  }
+
+  /// The app is back on screen, possibly after hours.
+  void resumed() {
+    if (_updates == null) return;
+    _live?.resume();
+    _refresh();
+  }
+
+  /// The caregiver opened an alert, so Mom's phone can say who has seen it.
+  void openAlert(String id) {
+    final alert = _home?.alert(id);
+    if (alert == null || alert.seen || alert.resolved || !_seenHere.add(id)) return;
+    _tellSeen(id);
+  }
+
+  Future<void> _tellSeen(String id) async {
+    try {
+      final alert = await _live!.markSeen(id);
+      if (_disposed) return;
+      _home = _home?.withAlert(alert);
+      notifyListeners();
+    } on Object {
+      // Tried again with the next status.
+    }
+  }
+
+  /// Closes an alert. Returns whether the backend accepted it.
+  Future<bool> resolveAlert(String id, {required bool falseAlarm}) async {
+    try {
+      final alert = await _live!.resolve(id, falseAlarm: falseAlarm);
+      if (_disposed) return true;
+      _home = _home?.withAlert(alert);
+      notifyListeners();
+      return true;
+    } on Object {
+      if (!_disposed) _showToast(ToastKind.actionFailed);
+      return false;
+    }
+  }
+
+  Future<void> _dial(String number) async {
+    var opened = false;
+    try {
+      opened = await _openUrl(Uri(scheme: 'tel', path: number));
+    } on Object {
+      // Handled below, like any phone that can't call.
+    }
+    if (!opened && !_disposed) _showToast(ToastKind.callFailed, detail: number);
+  }
+
+  /// Opens WhatsApp with [message] ready; the caregiver picks who gets it.
+  Future<void> shareOnWhatsApp(String message) async {
+    var opened = false;
+    try {
+      opened = await _openUrl(Uri.https('wa.me', '/', {'text': message}));
+    } on Object {
+      // Handled below.
+    }
+    if (!opened && !_disposed) _showToast(ToastKind.actionFailed);
   }
 
   /// Stores the routine. The change stays on screen either way; when it
@@ -167,10 +430,15 @@ class AppState extends ChangeNotifier {
     _signedIn = true;
     LocalSettings.saveSignedIn(true);
     notifyListeners();
+    if (isLive) load();
   }
 
   void signOut() {
     _signedIn = false;
+    if (isLive) {
+      _forgetHome();
+      unawaited(_live!.signOut());
+    }
     _screen = CareScreen.home;
     LocalSettings.saveSignedIn(false);
     notifyListeners();
@@ -180,6 +448,7 @@ class AppState extends ChangeNotifier {
     _linked = true;
     LocalSettings.saveLinked(true);
     notifyListeners();
+    if (isLive) load();
   }
 
   // ---------------------------------------------------------------- settings
@@ -244,11 +513,17 @@ class AppState extends ChangeNotifier {
   }
 
   void callMom() {
+    // The backend doesn't know Mom's number yet, so don't pretend to call.
+    if (isLive) return _showToast(ToastKind.momNumberMissing);
     _showToast(ToastKind.calling, target: CallTarget.mom);
     _addLog(const LogEntry(LogKind.call, actor: Actor.caregiver, target: CallTarget.mom));
   }
 
   void callService(CallTarget target, Actor by) {
+    if (isLive) {
+      _dial(emergencyNumber(target));
+      return;
+    }
     _showToast(ToastKind.calling, target: target);
     if (by == Actor.parent) {
       _parentScreen = ParentScreen.calling;
@@ -341,7 +616,7 @@ class AppState extends ChangeNotifier {
             ),
       ];
     }
-    _showToast(ToastKind.routineSaved);
+    _showToast(isLive ? ToastKind.routineSavedHere : ToastKind.routineSaved);
     _persistRoutine();
     _addLog(LogEntry(
       LogKind.routineUpdated,
@@ -374,12 +649,27 @@ class AppState extends ChangeNotifier {
   }
 
   void parentCallAhmed() {
+    if (isLive) {
+      final contact = firstContact;
+      if (contact == null) return _showToast(ToastKind.actionFailed);
+      _dial(contact.phone);
+      return;
+    }
     _parentScreen = ParentScreen.calling;
     _callTarget = CallTarget.ahmed;
     _addLog(const LogEntry(LogKind.call, actor: Actor.parent, target: CallTarget.ahmed));
   }
 
   void parentAskForHelp() {
+    if (isLive) {
+      final fall = _openFall;
+      if (fall != null) _answeredFalls.add(fall.id);
+      if (_help != HelpStatus.retrying) _help = HelpStatus.sending;
+      _parentScreen = ParentScreen.helpSent;
+      notifyListeners();
+      unawaited(_live!.askForHelp());
+      return;
+    }
     _parentScreen = ParentScreen.helpSent;
     _alertActive = true;
     _alertKind = AlertKind.help;
@@ -387,9 +677,31 @@ class AppState extends ChangeNotifier {
   }
 
   void parentIsFine() {
+    if (isLive) {
+      final fall = _openFall;
+      if (fall != null) unawaited(_sayFine(fall.id));
+      return;
+    }
     _parentScreen = ParentScreen.home;
     _alertActive = false;
     _addLog(const LogEntry(LogKind.saidFine, actor: Actor.parent));
+  }
+
+  /// Stays on the question until the backend has the answer, since caregivers
+  /// are still worried until then.
+  Future<void> _sayFine(String id) async {
+    try {
+      final alert = await _live!.sayFine(id);
+      if (_disposed) return;
+      _answeredFalls.add(id);
+      _home = _home?.withAlert(alert);
+      if (_openFall == null && _parentScreen == ParentScreen.prompt) {
+        _parentScreen = ParentScreen.home;
+      }
+      notifyListeners();
+    } on Object {
+      if (!_disposed) _showToast(ToastKind.actionFailed);
+    }
   }
 
   void reminderTook() {
@@ -436,9 +748,9 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _showToast(ToastKind kind, {CallTarget? target}) {
+  void _showToast(ToastKind kind, {CallTarget? target, String? detail}) {
     _toastTimer?.cancel();
-    _toast = ToastMessage(kind, ++_toastSeq, target: target);
+    _toast = ToastMessage(kind, ++_toastSeq, target: target, detail: detail);
     _toastTimer = Timer(toastDuration, () {
       _toast = null;
       notifyListeners();
@@ -448,7 +760,12 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _toastTimer?.cancel();
+    _checkTimer?.cancel();
+    _retryTimer?.cancel();
+    _updates?.cancel();
+    _live?.dispose();
     super.dispose();
   }
 }

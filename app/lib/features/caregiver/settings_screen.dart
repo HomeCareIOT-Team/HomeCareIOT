@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_strings.dart';
 import '../../models/care_models.dart';
 import '../../state/app_state.dart';
+import '../../state/presenters.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../utils/formatters.dart';
@@ -30,13 +31,13 @@ class SettingsScreen extends StatelessWidget {
         value: s.languageName,
         onTap: state.toggleLanguage,
       ),
-      _SettingRow(icon: Icons.groups_rounded, title: s.settingsContacts, value: s.contactsValue),
-      _SettingRow(icon: Icons.bedtime_rounded, title: s.settingsQuiet, value: s.quietValue),
+      _SettingRow(icon: Icons.groups_rounded, title: s.settingsContacts, value: state.isLive ? state.home?.myName ?? s.onlyYou : s.contactsValue),
+      _SettingRow(icon: Icons.bedtime_rounded, title: s.settingsQuiet, value: state.isLive ? s.notSetUp : s.quietValue),
       _SettingRow(
         icon: Icons.smartphone_rounded,
         title: s.settingsMomPhone,
-        value: s.momPhoneValue,
-        connected: true,
+        value: state.isLive ? momPhoneLine(state, s) : s.momPhoneValue,
+        connected: !state.isLive || (state.momPhone?.isOnline(state.now()) ?? false),
         onTap: () => _showLinkCode(context),
       ),
       _SettingRow(

@@ -5,7 +5,8 @@ Built with FastAPI and PostgreSQL.
 
 So far this is the base (settings, logs, error handling, health checks), the
 [database](DATABASE.md), [sign-in and linking](SIGN_IN.md), and
-[alerts with live updates](ALERTS.md). The apps are connected in a later phase.
+[alerts with live updates](ALERTS.md). The apps connect to it as described
+in [the app's README](../app/README.md).
 
 ## Run it
 

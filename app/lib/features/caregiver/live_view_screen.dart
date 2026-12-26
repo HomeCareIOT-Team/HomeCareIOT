@@ -31,6 +31,7 @@ class LiveViewScreen extends StatelessWidget {
             leading: const LiveDot(color: RaaeyColors.emerald),
           ),
         ),
+        if (state.isLive) InfoNote(s.sampleNote),
         _CameraFeed(cameraOn: state.cameraOn, s: s),
         Row(
           children: [

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../models/care_models.dart';
+import '../../models/home_status.dart';
 import '../../state/app_state.dart';
+import '../../state/presenters.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../widgets/common.dart';
@@ -30,6 +32,21 @@ class AlertSheet extends StatefulWidget {
 class _AlertSheetState extends State<AlertSheet> {
   _Stage _stage = _Stage.detail;
   bool _closing = false;
+  bool _busy = false;
+
+  /// The alert this sheet was opened for. A newer one must not take its place
+  /// under the caregiver's finger.
+  String? _alertId;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = AppScope.read(context);
+    _alertId = state.currentAlert?.id;
+    if (_alertId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => state.openAlert(_alertId!));
+    }
+  }
 
   void _close() {
     if (_closing) return;
@@ -37,9 +54,18 @@ class _AlertSheetState extends State<AlertSheet> {
     Navigator.of(context).maybePop();
   }
 
-  void _markFalseAlarm() {
-    setState(() => _stage = _Stage.resolved);
-    AppScope.read(context).resolveAsFalseAlarm();
+  Future<void> _resolve({required bool falseAlarm}) async {
+    final state = AppScope.read(context);
+    if (!state.isLive) {
+      setState(() => _stage = _Stage.resolved);
+      state.resolveAsFalseAlarm();
+      return;
+    }
+    if (_busy) return;
+    _busy = true;
+    final done = await state.resolveAlert(_alertId!, falseAlarm: falseAlarm);
+    _busy = false;
+    if (done && mounted) setState(() => _stage = _Stage.resolved);
   }
 
   @override
@@ -47,8 +73,11 @@ class _AlertSheetState extends State<AlertSheet> {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
 
+    final alert = _alertId == null ? null : state.home?.alert(_alertId!);
+
     // The alert was cleared elsewhere (e.g. Mom said she's fine).
-    if (_stage == _Stage.detail && !state.alertActive) {
+    final active = state.isLive ? alert != null && !alert.resolved : state.alertActive;
+    if (_stage == _Stage.detail && !active && !_busy) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _close();
       });
@@ -76,7 +105,8 @@ class _AlertSheetState extends State<AlertSheet> {
                           key: const ValueKey(_Stage.detail),
                           state: state,
                           s: s,
-                          onFalseAlarm: _markFalseAlarm,
+                          alert: alert,
+                          onResolve: _resolve,
                         )
                       : _Resolved(key: const ValueKey(_Stage.resolved), s: s, onDone: _close),
                 ),
@@ -104,16 +134,25 @@ class _AlertSheetState extends State<AlertSheet> {
 }
 
 class _Detail extends StatelessWidget {
-  const _Detail({super.key, required this.state, required this.s, required this.onFalseAlarm});
+  const _Detail({
+    super.key,
+    required this.state,
+    required this.s,
+    required this.alert,
+    required this.onResolve,
+  });
 
   final AppState state;
   final AppStrings s;
-  final VoidCallback onFalseAlarm;
+
+  /// Null on sample data.
+  final CareAlert? alert;
+  final void Function({required bool falseAlarm}) onResolve;
 
   @override
   Widget build(BuildContext context) {
-    final isFall = state.isFall;
-    final reasons = isFall ? [s.why1, s.why2] : [s.whyHelp];
+    final isFall = alert == null ? state.isFall : alert!.kind == AlertKind.fall;
+    final text = AlertText.of(state, s, alert);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -135,12 +174,12 @@ class _Detail extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          isFall ? s.fallTime : s.helpTime,
+          text.time,
           style: rx(12.5, weight: FontWeight.w600, color: RaaeyColors.critical),
         ),
         const SizedBox(height: 4),
         Text(
-          isFall ? s.fallTitle : s.helpTitle,
+          text.title,
           style: rx(28, weight: FontWeight.w600, height: 1.2),
         ),
         const SizedBox(height: 6),
@@ -148,7 +187,7 @@ class _Detail extends StatelessWidget {
           children: [
             const Icon(Icons.location_on_rounded, size: 17, color: RaaeyColors.inkSecondary),
             const SizedBox(width: 5),
-            Flexible(child: Text(s.sheetLocation, style: rx(13, color: RaaeyColors.inkSecondary))),
+            Flexible(child: Text(text.location, style: rx(13, color: RaaeyColors.inkSecondary))),
           ],
         ),
         const SizedBox(height: 16),
@@ -169,7 +208,7 @@ class _Detail extends StatelessWidget {
                   Flexible(child: Text(s.why, style: rx(13.5, weight: FontWeight.w600))),
                 ],
               ),
-              for (final reason in reasons) ...[
+              for (final reason in text.reasons) ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -197,11 +236,13 @@ class _Detail extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const _ConfidenceMeter(filled: 2),
-                    const SizedBox(width: 10),
+                    if (!state.isLive) ...[
+                      const _ConfidenceMeter(filled: 2),
+                      const SizedBox(width: 10),
+                    ],
                     Expanded(
                       child: Text(
-                        s.confidence,
+                        text.confidence,
                         style: rx(13, weight: FontWeight.w500, height: 1.5),
                       ),
                     ),
@@ -237,16 +278,31 @@ class _Detail extends StatelessWidget {
         ActionButton(
           label: s.whatsapp,
           icon: Icons.forum_rounded,
-          onTap: state.notifyFamily,
+          onTap: state.isLive
+              ? () => state.shareOnWhatsApp(isFall ? s.fallMessage(text.time) : s.helpMessage(text.time))
+              : state.notifyFamily,
           background: RaaeyColors.emeraldTint,
           foreground: RaaeyColors.emeraldText,
           height: 54,
           fontSize: 15,
         ),
+        if (state.isLive) ...[
+          const SizedBox(height: 10),
+          ActionButton(
+            label: s.handled,
+            icon: Icons.check_rounded,
+            onTap: () => onResolve(falseAlarm: false),
+            background: Colors.white,
+            foreground: RaaeyColors.navy,
+            borderColor: RaaeyColors.warmBorder,
+            height: 54,
+            fontSize: 15,
+          ),
+        ],
         const SizedBox(height: 4),
         ActionButton(
           label: s.falseAlarm,
-          onTap: onFalseAlarm,
+          onTap: () => onResolve(falseAlarm: true),
           background: Colors.transparent,
           foreground: RaaeyColors.inkSecondary,
           height: 44,

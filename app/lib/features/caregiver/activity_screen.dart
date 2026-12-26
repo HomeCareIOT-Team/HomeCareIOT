@@ -25,6 +25,7 @@ class ActivityScreen extends StatelessWidget {
       gap: 16,
       children: [
         PageTitle(title: s.activityTitle, subtitle: s.activitySub),
+        if (state.isLive) InfoNote(s.sampleNote),
         HeroSurface(
           radius: 28,
           padding: const EdgeInsets.all(18),
@@ -34,11 +35,11 @@ class ActivityScreen extends StatelessWidget {
             children: [
               ProgressRing(
                 size: 92,
-                progress: 0.92,
+                progress: state.isLive ? 0 : 0.92,
                 strokeWidth: 9,
                 trackColor: const Color(0x21FFFFFF),
                 child: Text(
-                  s.routineVal,
+                  state.isLive ? s.noScore : s.routineVal,
                   style: rx(22, weight: FontWeight.w600, color: RaaeyColors.mintSoft),
                 ),
               ),
@@ -50,7 +51,7 @@ class ActivityScreen extends StatelessWidget {
                     Text(s.stabilityLabel, style: rx(13, color: RaaeyColors.inkOnNavy)),
                     const SizedBox(height: 6),
                     Text(
-                      s.stabilitySub,
+                      state.isLive ? s.liveScoreSub : s.stabilitySub,
                       style: rx(17, weight: FontWeight.w500, color: Colors.white, height: 1.5),
                     ),
                   ],

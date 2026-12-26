@@ -12,7 +12,7 @@ import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import 'onboarding_widgets.dart';
 
-enum _Step { welcome, phone, code, link }
+enum _Step { welcome, phone, code, name, link }
 
 /// First launch of the caregiver app: welcome, mobile number, the code sent
 /// by SMS, then the code that links Mom's phone.
@@ -27,6 +27,7 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
   _Step _step = _Step.welcome;
   final _phone = TextEditingController();
   final _code = TextEditingController();
+  final _name = TextEditingController();
   String? _mobile;
   String? _error;
   bool _busy = false;
@@ -37,6 +38,7 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
   void dispose() {
     _phone.dispose();
     _code.dispose();
+    _name.dispose();
     _resendTimer?.cancel();
     super.dispose();
   }
@@ -60,12 +62,14 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
     });
     try {
       await action();
-      return true;
+      return mounted;
     } on ServiceException catch (e) {
+      if (!mounted) return false;
       setState(() => _error = switch (e.problem) {
             ServiceProblem.wrongCode => wrongCode,
             ServiceProblem.offline => s.offlineBody,
-            ServiceProblem.failed => s.somethingWrong,
+            ServiceProblem.tooManyTries => s.tooManyTries,
+            ServiceProblem.failed || ServiceProblem.signedOut => s.somethingWrong,
           });
       return false;
     } finally {
@@ -81,8 +85,13 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
       return;
     }
     final service = AppScope.read(context).service;
-    if (await _call(() => service.sendSignInCode(mobile), wrongCode: s.somethingWrong)) {
+    var codeSent = true;
+    if (await _call(
+      () async => codeSent = await service.sendSignInCode(mobile),
+      wrongCode: s.somethingWrong,
+    )) {
       _mobile = mobile;
+      if (!codeSent) return _afterSignIn();
       _code.clear();
       _startResendTimer();
       _go(_Step.code);
@@ -116,8 +125,30 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
     if (code.length != 6 || _busy) return;
     final service = AppScope.read(context).service;
     if (await _call(() => service.verifySignInCode(_mobile!, code), wrongCode: s.codeWrong)) {
-      _go(_Step.link);
+      await _afterSignIn();
     }
+  }
+
+  /// Asks for a name the first time, since Mom's phone shows it.
+  Future<void> _afterSignIn() async {
+    final service = AppScope.read(context).service;
+    if (service is! LiveRaaeyService) return _go(_Step.link);
+    String? name;
+    final s = AppStrings.of(context);
+    if (await _call(() async => name = await service.myName(), wrongCode: s.somethingWrong)) {
+      _go(name == null ? _Step.name : _Step.link);
+    } else if (mounted) {
+      // Signed in already, and the name step works without the answer.
+      _go(_Step.name);
+    }
+  }
+
+  Future<void> _saveName() async {
+    final s = AppStrings.of(context);
+    final name = _name.text.trim();
+    if (name.isEmpty) return setState(() => _error = s.nameMissing);
+    final service = AppScope.read(context).service as LiveRaaeyService;
+    if (await _call(() => service.saveMyName(name), wrongCode: s.somethingWrong)) _go(_Step.link);
   }
 
   @override
@@ -178,6 +209,23 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
             FieldError(_error),
           ],
         ),
+      _Step.name => OnboardingPage(
+          title: s.nameTitle,
+          body: s.nameBody,
+          primaryLabel: s.confirm,
+          busy: _busy,
+          onPrimary: _saveName,
+          children: [
+            NameField(
+              controller: _name,
+              hint: s.nameHint,
+              onSubmitted: _saveName,
+              onEdited: _clearError,
+              hasError: _error != null,
+            ),
+            FieldError(_error),
+          ],
+        ),
       _Step.link => LinkMomPage(
           onDone: () => AppScope.read(context).finishSignIn(),
         ),
@@ -230,13 +278,8 @@ class LinkMomPage extends StatefulWidget {
 }
 
 class _LinkMomPageState extends State<LinkMomPage> {
-  late Future<String> _code;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _code = AppScope.read(context).service.createLinkCode();
-  }
+  // Made once: a new code would cancel the one being typed on Mom's phone.
+  late Future<String> _code = AppScope.read(context).service.createLinkCode();
 
   @override
   Widget build(BuildContext context) {

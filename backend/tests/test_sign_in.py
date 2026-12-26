@@ -256,15 +256,22 @@ def test_linking_moms_phone(api: TestClient) -> None:
     api.patch(f"/homes/{ahmed.home}", json={"parent_name": "Souad"}, headers=ahmed.headers)
     linked = link(api, ahmed.code())
     assert linked.status_code == 201
+    assert ahmed.devices()[0]["last_seen_at"] is not None
 
     mine = api.get("/device/me", headers=auth(linked.json()["device_key"])).json()
     assert mine["parent_name"] == "Souad"
-    assert mine["caregivers"] == ["Ahmed"]
+    assert mine["caregivers"] == [{"name": "Ahmed", "phone": "+201012345678"}]
     assert mine["kind"] == "parent_phone"
 
     device = ahmed.devices()[0]
     assert device["last_seen_at"] is not None
     assert "key" not in str(device)
+
+
+def test_a_camera_does_not_get_phone_numbers(api: TestClient) -> None:
+    ahmed = Caregiver(api)
+    key = link(api, ahmed.code("camera"), "camera").json()["device_key"]
+    assert api.get("/device/me", headers=auth(key)).json()["caregivers"] == []
 
 
 def test_a_device_key_is_not_a_caregiver_and_the_other_way_round(api: TestClient) -> None:

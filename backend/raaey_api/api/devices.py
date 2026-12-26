@@ -36,14 +36,20 @@ class Linked(BaseModel):
     device_key: str
 
 
+class Contact(BaseModel):
+    # Null until the caregiver has given a name.
+    name: str | None
+    phone: str
+
+
 class DeviceHome(BaseModel):
     device_id: UUID
     kind: DeviceKind
     paused: bool
     parent_name: str | None
     timezone: str
-    # In alert order. A caregiver who hasn't given a name yet is null.
-    caregivers: list[str | None]
+    # In alert order. Only Mom's phone gets these, so she can call.
+    caregivers: list[Contact]
 
 
 @router.post("/link", status_code=201)
@@ -90,6 +96,7 @@ async def link(
         name=body.name,
         room=body.room,
         key_hash=hash_token(key),
+        last_seen_at=now,
     )
     db.add(device)
     await db.flush()
@@ -100,17 +107,20 @@ async def link(
 @router.get("/me")
 async def get_my_home(device: CurrentDevice, db: Db) -> DeviceHome:
     home = (await db.scalars(select(Home).where(Home.id == device.home_id))).one()
-    names = await db.scalars(
-        select(User.name)
-        .join(HomeMember, HomeMember.user_id == User.id)
-        .where(HomeMember.home_id == home.id)
-        .order_by(HomeMember.alert_order)
-    )
+    contacts: list[Contact] = []
+    if device.kind is DeviceKind.PARENT_PHONE:
+        rows = await db.execute(
+            select(User.name, User.phone)
+            .join(HomeMember, HomeMember.user_id == User.id)
+            .where(HomeMember.home_id == home.id)
+            .order_by(HomeMember.alert_order)
+        )
+        contacts = [Contact(name=name, phone=phone) for name, phone in rows]
     return DeviceHome(
         device_id=device.id,
         kind=device.kind,
         paused=device.paused,
         parent_name=home.parent_name,
         timezone=home.timezone,
-        caregivers=list(names),
+        caregivers=contacts,
     )

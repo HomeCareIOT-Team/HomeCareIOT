@@ -1,0 +1,8 @@
+{
+  "RAAEY_API_URL": "http://localhost:8000",
+  "FIREBASE_API_KEY": "from-the-firebase-console",
+  "FIREBASE_APP_ID": "from-the-firebase-console",
+  "FIREBASE_SENDER_ID": "from-the-firebase-console",
+  "FIREBASE_PROJECT_ID": "homecare-iot",
+  "FIREBASE_AUTH_DOMAIN": "homecare-iot.firebaseapp.com"
+}

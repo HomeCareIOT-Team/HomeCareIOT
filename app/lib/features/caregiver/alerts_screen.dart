@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../models/care_models.dart';
+import '../../models/home_status.dart';
 import '../../state/app_state.dart';
 import '../../state/presenters.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/common.dart';
 import 'alert_sheet.dart';
 import 'caregiver_shell.dart';
@@ -17,14 +19,44 @@ class AlertsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
+    final offline = state.isLive && !state.online;
+    final past = [
+      if (state.isLive)
+        for (final alert in state.home?.alerts ?? const <CareAlert>[])
+          if (alert.resolved)
+            (
+              alert.kind == AlertKind.fall ? s.fallTitle : s.helpTitle,
+              [
+                formatWhen(alert.occurredAt, state.now(), s),
+                switch (alert.resolution) {
+                  AlertResolution.falseAlarm => s.falseAlarm,
+                  AlertResolution.parentFine => s.sheMayBeFine,
+                  _ => s.handled,
+                },
+              ].join(' · '),
+            ),
+      if (!state.isLive) ...[(s.past1, s.past1d), (s.past2, s.past2d)],
+    ].take(20).toList();
     return CareScreenScroll(
       showTopBar: true,
       children: [
         PageTitle(
           title: s.alertsTitle,
-          subtitle: state.alertActive ? s.alertsSubActive : s.alertsSubOk,
+          subtitle: state.alertActive
+              ? s.alertsSubActive
+              : offline
+                  ? s.disconnectedTitle
+                  : s.alertsSubOk,
         ),
-        if (state.alertActive) _ActiveAlertCard(state: state, s: s) else _AllQuiet(s: s),
+        if (state.alertActive) _ActiveAlertCard(state: state, s: s) else _AllQuiet(
+            title: offline ? s.disconnectedTitle : s.allQuiet,
+            body: offline
+                ? s.disconnectedBody
+                : state.isLive
+                    ? s.keepOpen
+                    : s.allQuietSub,
+            icon: offline ? Icons.cloud_off_rounded : Icons.verified_user_rounded,
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -43,8 +75,17 @@ class AlertsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: [
-                  _ResolvedRow(title: s.past1, detail: s.past1d, divider: true),
-                  _ResolvedRow(title: s.past2, detail: s.past2d, divider: false),
+                  for (var i = 0; i < past.length; i++)
+                    _ResolvedRow(
+                      title: past[i].$1,
+                      detail: past[i].$2,
+                      divider: i < past.length - 1,
+                    ),
+                  if (past.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      child: Text(s.nothingYet, style: rx(14, color: RaaeyColors.inkSecondary)),
+                    ),
                 ],
               ),
             ),
@@ -89,12 +130,12 @@ class _ActiveAlertCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  state.isFall ? s.fallTitle : s.helpTitle,
+                  AlertText.of(state, s).title,
                   style: rx(16, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  state.isFall ? s.fallSub : s.helpSub,
+                  AlertText.of(state, s).summary,
                   style: rx(12.5, color: RaaeyColors.inkSecondary, height: 1.5),
                 ),
               ],
@@ -116,9 +157,11 @@ class _ActiveAlertCard extends StatelessWidget {
 }
 
 class _AllQuiet extends StatelessWidget {
-  const _AllQuiet({required this.s});
+  const _AllQuiet({required this.title, required this.body, required this.icon});
 
-  final AppStrings s;
+  final String title;
+  final String body;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -141,23 +184,23 @@ class _AllQuiet extends StatelessWidget {
                     decoration: const BoxDecoration(color: Color(0x1C1F9E7A), shape: BoxShape.circle),
                   ),
                 ),
-                const IconTile(
-                  Icons.verified_user_rounded,
+                IconTile(
+                  icon,
                   size: 64,
                   iconSize: 32,
                   circle: true,
                   background: Colors.white,
                   foreground: RaaeyColors.emerald,
-                  border: Border.fromBorderSide(BorderSide(color: RaaeyColors.emeraldTintBorder)),
+                  border: const Border.fromBorderSide(BorderSide(color: RaaeyColors.emeraldTintBorder)),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 10),
-          Text(s.allQuiet, style: rx(20, weight: FontWeight.w600)),
+          Text(title, style: rx(20, weight: FontWeight.w600)),
           const SizedBox(height: 10),
           Text(
-            s.allQuietSub,
+            body,
             textAlign: TextAlign.center,
             style: rx(13, color: RaaeyColors.inkSecondary, height: 1.6),
           ),

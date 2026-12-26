@@ -1,4 +1,5 @@
 import '../l10n/app_strings.dart';
+import '../models/care_models.dart';
 
 const _arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
@@ -27,3 +28,36 @@ String formatDays(Set<int> days, AppStrings s) {
   final sorted = days.toList()..sort();
   return sorted.map((d) => s.dayShort[d]).join(s.listSeparator);
 }
+
+/// The number to dial, in digits every phone understands.
+String emergencyNumber(CallTarget target) => switch (target) {
+      CallTarget.ambulance => '123',
+      CallTarget.police => '122',
+      CallTarget.fire => '180',
+      CallTarget.gas => '129',
+      _ => throw ArgumentError.value(target),
+    };
+
+/// "Today · 10:20 am", or "26/12 · 10:20 am" for another day.
+String formatWhen(DateTime time, DateTime now, AppStrings s) {
+  final today = time.year == now.year && time.month == now.month && time.day == now.day;
+  final day = today ? s.today : localDigits('${time.day}/${time.month}', s);
+  return '$day · ${formatTime(time.hour * 60 + time.minute, s)}';
+}
+
+/// "just now", "5 min ago", "3 h ago", "2 days ago".
+String formatAgo(DateTime time, DateTime now, AppStrings s) {
+  final minutes = now.difference(time).inMinutes;
+  if (minutes < 2) return s.justNow;
+  if (minutes < 60) return s.minutesAgo(minutes);
+  if (minutes < 48 * 60) return s.hoursAgo(minutes ~/ 60);
+  return s.daysAgo(minutes ~/ (24 * 60));
+}
+
+/// "دقيقتين", "٥ دقايق", "٢٠ دقيقة": Arabic counts have their own forms.
+String arabicCount(int n, String one, String two, String few) => switch (n) {
+      1 => one,
+      2 => two,
+      <= 10 => '${toArabicDigits('$n')} $few',
+      _ => '${toArabicDigits('$n')} $one',
+    };

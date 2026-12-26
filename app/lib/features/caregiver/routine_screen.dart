@@ -39,12 +39,15 @@ class RoutineScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            s.routineSub,
-            style: rx(14, color: RaaeyColors.inkSecondary, height: 1.65),
-          ),
+          child: state.isLive
+              ? InfoNote(s.routineLocalNote)
+              : Text(
+                  s.routineSub,
+                  style: rx(14, color: RaaeyColors.inkSecondary, height: 1.65),
+                ),
         ),
-        RaaeyCard(
+        if (items.isNotEmpty)
+          RaaeyCard(
           radius: 24,
           padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 10, 0),
           child: Column(

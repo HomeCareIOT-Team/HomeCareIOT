@@ -140,12 +140,26 @@ class LogEntry {
   final int? routineMinutes;
 }
 
-enum ToastKind { calling, reminderSent, familyNotified, routineSaved, routineDeleted, saveFailed }
+enum ToastKind {
+  calling,
+  reminderSent,
+  familyNotified,
+  routineSaved,
+  routineSavedHere,
+  routineDeleted,
+  saveFailed,
+  callFailed,
+  momNumberMissing,
+  actionFailed,
+}
 
 class ToastMessage {
-  const ToastMessage(this.kind, this.id, {this.target});
+  const ToastMessage(this.kind, this.id, {this.target, this.detail});
 
   final ToastKind kind;
   final int id;
   final CallTarget? target;
+
+  /// The number that couldn't be dialled.
+  final String? detail;
 }

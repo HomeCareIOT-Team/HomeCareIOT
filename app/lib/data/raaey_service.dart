@@ -1,10 +1,11 @@
 import '../models/care_models.dart';
+import '../models/home_status.dart';
 
 /// Everything the two apps need from the Raaey backend.
 ///
-/// Screens never talk to the backend directly: [AppState] calls this, so
-/// connecting the real backend means writing one class that implements it.
-/// Until then [SampleRaaeyService] answers with sample data.
+/// Screens never talk to the backend directly: [AppState] calls this.
+/// [ApiRaaeyService] is the real one. Without a backend address the apps run on
+/// [SampleRaaeyService] instead.
 abstract class RaaeyService {
   /// Loads what the app shows when it opens.
   ///
@@ -16,8 +17,12 @@ abstract class RaaeyService {
   /// Throws a [ServiceException] when it can't.
   Future<void> saveRoutine(List<RoutineItem> routine);
 
-  /// Texts a sign-in code to the caregiver's mobile number.
-  Future<void> sendSignInCode(String phone);
+  /// Texts a sign-in code to the caregiver's mobile number (10 digits, without
+  /// the leading 0).
+  ///
+  /// Returns false when the phone proved the number by itself, as some Android
+  /// phones can: then no text is sent and the caregiver is already signed in.
+  Future<bool> sendSignInCode(String phone);
 
   /// Checks the code texted to [phone]. Throws a [ServiceException] with
   /// [ServiceProblem.wrongCode] when it doesn't match.
@@ -29,6 +34,68 @@ abstract class RaaeyService {
   /// Links Mom's phone to the caregiver who showed [code]. Throws a
   /// [ServiceException] with [ServiceProblem.wrongCode] when it doesn't match.
   Future<void> linkWithCode(String code);
+}
+
+/// A service connected to the real backend, where the two apps affect each other.
+abstract class LiveRaaeyService implements RaaeyService {
+  /// Everything that happens without being asked for.
+  Stream<ServiceUpdate> get updates;
+
+  /// Whether this phone still has what it needs to sign in by itself.
+  Future<bool> restore();
+
+  /// Keeps a connection open, so changes arrive at once. Also carries on with
+  /// a request for help that wasn't delivered before the app was closed.
+  Future<void> connect();
+
+  /// The app is back on screen: check the connection instead of waiting.
+  void resume();
+
+  /// The people to call, remembered from last time. Works without internet.
+  Future<HomeStatus?> remembered();
+
+  Future<HomeStatus> loadStatus();
+
+  /// Saves the request on the phone and sends it until the backend has it.
+  /// Progress arrives as [HelpProgress].
+  Future<void> askForHelp();
+
+  Future<CareAlert> sayFine(String alertId);
+  Future<CareAlert> markSeen(String alertId);
+  Future<CareAlert> resolve(String alertId, {required bool falseAlarm});
+  Future<String?> myName();
+  Future<void> saveMyName(String name);
+  Future<void> signOut();
+  void dispose();
+}
+
+sealed class ServiceUpdate {
+  const ServiceUpdate();
+}
+
+class ConnectionChanged extends ServiceUpdate {
+  const ConnectionChanged({required this.online});
+
+  final bool online;
+}
+
+/// Something about the home changed: load the status again.
+class HomeChanged extends ServiceUpdate {
+  const HomeChanged();
+}
+
+class HelpProgress extends ServiceUpdate {
+  const HelpProgress(this.status, {this.alert});
+
+  final HelpStatus status;
+
+  /// Set once delivered.
+  final CareAlert? alert;
+}
+
+/// This phone was signed out or unlinked.
+class SignedOut extends ServiceUpdate {
+  const SignedOut();
 }
 
 /// What the apps load when they open.
@@ -48,6 +115,12 @@ enum ServiceProblem {
 
   /// A sign-in or linking code didn't match.
   wrongCode,
+
+  /// Too many attempts. Waiting helps.
+  tooManyTries,
+
+  /// This phone isn't signed in or linked any more.
+  signedOut,
 }
 
 class ServiceException implements Exception {

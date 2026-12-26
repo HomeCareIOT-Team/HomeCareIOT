@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../models/care_models.dart';
+import '../models/home_status.dart';
 import '../utils/formatters.dart';
 import 'app_state.dart';
 
@@ -15,8 +16,15 @@ class TimelineItem {
   final EventTone tone;
 }
 
-/// The day's timeline: this session's events first, then the sample morning.
-List<TimelineItem> buildTimeline(AppState state, AppStrings s) => [
+/// What the backend recorded, or on sample data this session's events and then
+/// the sample morning.
+List<TimelineItem> buildTimeline(AppState state, AppStrings s) => state.isLive
+    ? [
+        for (final event in state.home?.events ?? const <CareEvent>[]) _fromEvent(event, state, s),
+        if (state.home?.events.isEmpty ?? true)
+          TimelineItem(Icons.schedule_rounded, s.nothingYet, '', EventTone.info),
+      ]
+    : [
       for (final entry in state.log) _fromLog(entry, s),
       TimelineItem(Icons.weekend_rounded, s.ev4, s.ev4d, EventTone.info),
       TimelineItem(Icons.restaurant_rounded, s.ev3, s.ev3d, EventTone.info),
@@ -58,6 +66,70 @@ IconData serviceIcon(CallTarget target) => switch (target) {
       _ => Icons.call_rounded,
     };
 
+TimelineItem _fromEvent(CareEvent event, AppState state, AppStrings s) {
+  final item = _fromLog(LogEntry(event.kind, routineName: '', target: CallTarget.mom), s);
+  final by = event.byParent
+      ? s.logByParent
+      : event.caregiver == null
+          ? null
+          : s.logByPerson(event.caregiver!);
+  final when = formatWhen(event.at, state.now(), s);
+  return TimelineItem(item.icon, item.title, by == null ? when : '$by · $when', item.tone);
+}
+
+/// The words for one alert, real or sample.
+class AlertText {
+  const AlertText({
+    required this.title,
+    required this.summary,
+    required this.time,
+    required this.location,
+    required this.reasons,
+    required this.confidence,
+  });
+
+  factory AlertText.of(AppState state, AppStrings s, [CareAlert? alert]) {
+    alert ??= state.currentAlert;
+    final fall = alert == null ? state.isFall : alert.kind == AlertKind.fall;
+    final title = fall ? s.fallTitle : s.helpTitle;
+    if (alert == null) {
+      return AlertText(
+        title: title,
+        summary: fall ? s.fallSub : s.helpSub,
+        time: fall ? s.fallTime : s.helpTime,
+        location: s.sheetLocation,
+        reasons: fall ? [s.why1, s.why2] : [s.whyHelp],
+        confidence: s.confidence,
+      );
+    }
+    final when = formatWhen(alert.occurredAt, state.now(), s);
+    return AlertText(
+      title: title,
+      summary: alert.room == null ? when : '${alert.room} · $when',
+      time: when,
+      location: alert.room == null ? s.mom : '${alert.room} · ${s.mom}',
+      reasons: [fall ? s.whyFallLive : s.whyHelp],
+      confidence: s.fallUnconfirmed,
+    );
+  }
+
+  final String title;
+  final String summary;
+  final String time;
+  final String location;
+  final List<String> reasons;
+  final String confidence;
+}
+
+/// One line about Mom's phone, for the caregiver.
+String momPhoneLine(AppState state, AppStrings s) {
+  final phone = state.momPhone;
+  if (phone == null) return s.momPhoneMissing;
+  if (phone.isOnline(state.now())) return s.momPhoneOnline;
+  final seen = phone.lastSeen;
+  return seen == null ? s.neverSeen : s.lastSeen(formatAgo(seen, state.now(), s));
+}
+
 TimelineItem _fromLog(LogEntry e, AppStrings s) {
   final by = switch (e.actor) {
     Actor.caregiver => '${s.logByCaregiver} · ${s.justNow}',
@@ -97,6 +169,10 @@ TimelineItem _fromLog(LogEntry e, AppStrings s) {
       ToastKind.routineSaved => (s.toastRoutineSaved, Icons.event_repeat_rounded),
       ToastKind.routineDeleted => (s.toastRoutineDeleted, Icons.delete_rounded),
       ToastKind.saveFailed => (s.toastSaveFailed, Icons.cloud_off_rounded),
+      ToastKind.routineSavedHere => (s.toastRoutineSavedHere, Icons.event_repeat_rounded),
+      ToastKind.callFailed => (s.callFailed(toast.detail!), Icons.phone_disabled_rounded),
+      ToastKind.momNumberMissing => (s.toastMomNumber, Icons.contacts_rounded),
+      ToastKind.actionFailed => (s.somethingWrong, Icons.cloud_off_rounded),
     };
 
 /// Icon and tint colours for a routine type.

@@ -45,7 +45,8 @@ class _ParentLinkingState extends State<ParentLinking> {
         setState(() => _error = switch (e.problem) {
               ServiceProblem.wrongCode => s.parentCodeWrong,
               ServiceProblem.offline => s.offlineBody,
-              ServiceProblem.failed => s.somethingWrong,
+              ServiceProblem.tooManyTries => s.tooManyTries,
+              ServiceProblem.failed || ServiceProblem.signedOut => s.somethingWrong,
             });
       }
     } finally {
@@ -59,7 +60,7 @@ class _ParentLinkingState extends State<ParentLinking> {
     if (_done) {
       return OnboardingPage(
         large: true,
-        title: s.parentConnected,
+        title: AppScope.of(context).isLive ? s.linkedTitle : s.parentConnected,
         body: '',
         primaryLabel: s.parentStart,
         onPrimary: () => AppScope.read(context).finishLinking(),

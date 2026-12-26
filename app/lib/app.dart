@@ -27,7 +27,7 @@ class RaaeyApp extends StatefulWidget {
   State<RaaeyApp> createState() => _RaaeyAppState();
 }
 
-class _RaaeyAppState extends State<RaaeyApp> {
+class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
   late final AppState _state = widget.state ?? AppState(mode: widget.mode);
   final _theme = RaaeyTheme.light();
   late Locale _locale = _state.locale;
@@ -36,7 +36,15 @@ class _RaaeyAppState extends State<RaaeyApp> {
   void initState() {
     super.initState();
     _state.addListener(_onStateChanged);
-    if (_state.status == LoadStatus.loading) _state.load();
+    WidgetsBinding.instance.addObserver(this);
+    // The backend has nothing for a phone that isn't signed in or linked yet.
+    final known = widget.mode == AppMode.caregiver ? _state.signedIn : _state.linked;
+    if (_state.status == LoadStatus.loading && (known || !_state.isLive)) _state.load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycle) {
+    if (lifecycle == AppLifecycleState.resumed) _state.resumed();
   }
 
   /// Screens listen to [AppScope] themselves; the app around them only needs
@@ -47,6 +55,7 @@ class _RaaeyAppState extends State<RaaeyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _state.removeListener(_onStateChanged);
     if (widget.state == null) _state.dispose();
     super.dispose();

@@ -45,7 +45,10 @@ class SampleRaaeyService implements RaaeyService {
   static const wrongCode = '000000';
 
   @override
-  Future<void> sendSignInCode(String phone) => _wait();
+  Future<bool> sendSignInCode(String phone) async {
+    await _wait();
+    return true;
+  }
 
   @override
   Future<void> verifySignInCode(String phone, String code) async {

@@ -32,6 +32,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             SectionTitle(s.rooms),
             const SizedBox(height: 12),
+            if (state.isLive) ...[InfoNote(s.sampleNote), const SizedBox(height: 12)],
             const _LiveRoomTile(),
             const SizedBox(height: 10),
             const _RoomGrid(),
@@ -74,7 +75,16 @@ class _StatusHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppScope.of(context);
     final s = AppStrings.of(context);
+    // Never "Mom is doing well" on real data: no alert only means that nobody
+    // asked for help and no fall was noticed.
+    final live = state.isLive;
+    final (title, body) = !live
+        ? (s.heroOk, s.heroOkSub)
+        : state.online
+            ? (s.allQuiet, '${s.settingsMomPhone}: ${momPhoneLine(state, s)}\n${s.keepOpen}')
+            : (s.disconnectedTitle, s.disconnectedBody);
     return HeroSurface(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
       child: Column(
@@ -85,29 +95,38 @@ class _StatusHero extends StatelessWidget {
               Flexible(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: GlassChip(text: s.heroEyebrow, leading: const LiveDot()),
+                  child: GlassChip(
+                    text: live ? s.liveEyebrow : s.heroEyebrow,
+                    leading: live && !state.online
+                        ? const Icon(Icons.cloud_off_rounded, size: 14, color: Colors.white)
+                        : const LiveDot(),
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
-              const GlassIcon(Icons.favorite_rounded),
+              GlassIcon(live && !state.online ? Icons.cloud_off_rounded : Icons.favorite_rounded),
             ],
           ),
           const SizedBox(height: 16),
           Text(
-            s.heroOk,
+            title,
             style: rx(36, weight: FontWeight.w600, color: Colors.white, height: 1.15),
           ),
           const SizedBox(height: 6),
-          Text(s.heroOkSub, style: rx(14, color: RaaeyColors.inkOnNavy, height: 1.6)),
+          Text(body, style: rx(14, color: RaaeyColors.inkOnNavy, height: 1.6)),
           const SizedBox(height: 16),
           GlassPanel(
             child: Row(
               children: [
-                const ProgressRing(
+                ProgressRing(
                   size: 58,
-                  progress: 0.92,
+                  progress: live ? 0 : 0.92,
                   strokeWidth: 6,
-                  child: Icon(Icons.check_rounded, size: 22, color: RaaeyColors.mintSoft),
+                  child: Icon(
+                    live ? Icons.sensors_off_rounded : Icons.check_rounded,
+                    size: 22,
+                    color: RaaeyColors.mintSoft,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -115,12 +134,12 @@ class _StatusHero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.routineVal,
+                        live ? s.noScore : s.routineVal,
                         style: rx(24, weight: FontWeight.w600, color: RaaeyColors.mintSoft, height: 1.2),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        s.routineLbl,
+                        live ? s.liveScoreSub : s.routineLbl,
                         style: rx(13, color: RaaeyColors.inkOnNavy, height: 1.45),
                       ),
                     ],
@@ -143,6 +162,7 @@ class _AlertHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
+    final alert = AlertText.of(state, s);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.96, end: 1),
       duration: const Duration(milliseconds: 500),
@@ -161,7 +181,7 @@ class _AlertHero extends StatelessWidget {
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: GlassChip(
-                        text: s.heroEyebrow,
+                        text: state.isLive ? s.liveEyebrow : s.heroEyebrow,
                         textColor: const Color(0xFFFFE1E4),
                         leading: Container(
                           width: 7,
@@ -177,12 +197,12 @@ class _AlertHero extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                state.isFall ? s.fallTitle : s.helpTitle,
+                alert.title,
                 style: rx(34, weight: FontWeight.w600, color: Colors.white, height: 1.15),
               ),
               const SizedBox(height: 6),
               Text(
-                state.isFall ? s.fallSub : s.helpSub,
+                alert.summary,
                 style: rx(14, color: const Color(0xFFFFE4E7), height: 1.6),
               ),
               const SizedBox(height: 16),

@@ -32,6 +32,9 @@ They have no account. Each gets its own key, once:
    shown only then, so the device must keep it safe.
 3. The device uses `Authorization: Bearer <device_key>` from then on.
 
+`GET /device/me` gives Mom's phone the caregivers' names and numbers, in alert
+order, so she can call them. A camera never gets them.
+
 A new parent phone replaces the old one. `DELETE /homes/{home_id}/devices/{id}`
 stops a device at once.
 

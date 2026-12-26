@@ -1,0 +1,468 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:raaey/app.dart';
+import 'package:raaey/data/api_client.dart';
+import 'package:raaey/data/app_config.dart';
+import 'package:raaey/data/help_sender.dart';
+import 'package:raaey/data/live_connection.dart';
+import 'package:raaey/data/raaey_service.dart';
+import 'package:raaey/data/secret_store.dart';
+import 'package:raaey/models/care_models.dart';
+import 'package:raaey/models/home_status.dart';
+import 'package:raaey/state/app_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _noon = DateTime(2026, 12, 26, 13, 5);
+
+CareAlert _alert(String id, AlertKind kind,
+        {bool seen = false, String? by, bool resolved = false, int minutesAgo = 1}) =>
+    CareAlert(
+      id: id,
+      kind: kind,
+      occurredAt: _noon.subtract(Duration(minutes: minutesAgo)),
+      seen: seen,
+      seenBy: by,
+      resolved: resolved,
+    );
+
+/// A backend whose answers the test decides.
+class _FakeBackend implements LiveRaaeyService {
+  final _updates = StreamController<ServiceUpdate>.broadcast(sync: true);
+  HomeStatus status = const HomeStatus(caregivers: [Contact(name: 'Ahmed', phone: '+201012345678')]);
+  bool fails = false;
+  String? name;
+  final calls = <String>[];
+
+  void push(ServiceUpdate update) => _updates.add(update);
+
+  T _answer<T>(String call, T value) {
+    calls.add(call);
+    if (fails) throw const ServiceException(ServiceProblem.offline);
+    return value;
+  }
+
+  @override
+  Stream<ServiceUpdate> get updates => _updates.stream;
+  @override
+  Future<bool> restore() async => true;
+  @override
+  Future<void> connect() async {}
+  @override
+  void resume() {}
+  @override
+  Future<HomeStatus?> remembered() async => HomeStatus(caregivers: status.caregivers);
+  @override
+  Future<HomeStatus> loadStatus() async => _answer('status', status);
+  @override
+  Future<void> askForHelp() async => calls.add('help');
+  @override
+  Future<CareAlert> sayFine(String id) async =>
+      _answer('fine $id', _alert(id, AlertKind.fall, resolved: true));
+  @override
+  Future<CareAlert> markSeen(String id) async =>
+      _answer('seen $id', _alert(id, AlertKind.help, seen: true));
+  @override
+  Future<CareAlert> resolve(String id, {required bool falseAlarm}) async =>
+      _answer('resolve $id $falseAlarm', _alert(id, AlertKind.help, seen: true, resolved: true));
+  @override
+  Future<String?> myName() async => name;
+  @override
+  Future<void> saveMyName(String value) async => name = _answer('name', value);
+  @override
+  Future<void> signOut() async => calls.add('signOut');
+  @override
+  Future<CareData> load() async => const CareData(routine: []);
+  @override
+  Future<void> saveRoutine(List<RoutineItem> routine) async {}
+  @override
+  Future<bool> sendSignInCode(String phone) async => true;
+  @override
+  Future<void> verifySignInCode(String phone, String code) async {}
+  @override
+  Future<String> createLinkCode() async => '123456';
+  @override
+  Future<void> linkWithCode(String code) async {}
+  @override
+  void dispose() => _updates.close();
+}
+
+class _MemoryStore implements SecretStore {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('the two apps', () {
+    late _FakeBackend backend;
+    late List<Uri> opened;
+
+    setUp(() {
+      backend = _FakeBackend();
+      opened = [];
+    });
+
+    Future<AppState> pump(WidgetTester tester, AppMode mode, {bool known = true}) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final state = AppState(
+        locale: const Locale('en'),
+        mode: mode,
+        service: backend,
+        signedIn: known,
+        linked: known,
+        now: () => _noon,
+        openUrl: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+      await tester.pumpWidget(RaaeyApp(mode: mode, state: state));
+      await tester.pumpAndSettle();
+      addTearDown(state.dispose);
+      return state;
+    }
+
+    Future<void> online(WidgetTester tester) async {
+      backend.push(const ConnectionChanged(online: true));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> change(WidgetTester tester, List<CareAlert> alerts) async {
+      backend.status = HomeStatus(caregivers: backend.status.caregivers, alerts: alerts);
+      backend.push(const HomeChanged());
+      await tester.pumpAndSettle();
+    }
+
+    /// Ends the timers before the test does.
+    Future<void> close(WidgetTester tester) => tester.pumpWidget(const SizedBox());
+
+    testWidgets('Mom is told only what really happened to her request', (tester) async {
+      await pump(tester, AppMode.parent);
+      await online(tester);
+      expect(find.text('Connected to Ahmed'), findsOneWidget);
+
+      await tester.tap(find.text('I need help'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(backend.calls, contains('help'));
+      expect(find.text('Sending your request…'), findsOneWidget);
+
+      backend.push(const HelpProgress(HelpStatus.retrying));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Not sent yet'), findsOneWidget);
+
+      final request = _alert('h', AlertKind.help);
+      backend.push(HelpProgress(HelpStatus.delivered, alert: request));
+      await tester.pumpAndSettle();
+      expect(find.text('Your request was sent'), findsOneWidget);
+      expect(find.textContaining('knows'), findsNothing);
+
+      await change(tester, [_alert('h', AlertKind.help, seen: true, by: 'Ahmed')]);
+      expect(find.text('Ahmed knows you need help.'), findsOneWidget);
+
+      await change(tester, []);
+      expect(find.text('I need help'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('without internet Mom can still ask for help and call', (tester) async {
+      backend.fails = true;
+      await pump(tester, AppMode.parent);
+      expect(find.text('No connection'), findsOneWidget);
+      expect(find.text('I need help'), findsOneWidget);
+      await tester.tap(find.text('123'));
+      await tester.tap(find.text('Call Ahmed'));
+      await tester.pumpAndSettle();
+      expect(opened.map((u) => u.toString()), ['tel:123', 'tel:+201012345678']);
+      expect(find.text('Calling'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('no made-up medicine on Mom\'s phone', (tester) async {
+      await pump(tester, AppMode.parent);
+      expect(find.textContaining('Concor'), findsNothing);
+      expect(find.text('I took it'), findsNothing);
+      expect(find.text('Good evening, Mom'), findsOneWidget);
+      expect(find.text('1:05'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a possible fall asks Mom, and her answer must arrive', (tester) async {
+      await pump(tester, AppMode.parent);
+      await change(tester, [_alert('f', AlertKind.fall)]);
+      expect(find.text('Are you okay, Mom?'), findsOneWidget);
+
+      backend.fails = true;
+      await tester.tap(find.text("Yes, I'm fine"));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Are you okay, Mom?'), findsOneWidget);
+
+      backend.fails = false;
+      await tester.tap(find.text("Yes, I'm fine"));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text('Are you okay, Mom?'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('the caregiver never sees made-up reassurance', (tester) async {
+      await pump(tester, AppMode.caregiver);
+      expect(find.text('No connection'), findsWidgets);
+      await online(tester);
+      expect(find.text('All quiet'), findsWidgets);
+      for (final made in ['Mom is doing well', 'Moved 3 minutes', '92%', '2:00 pm medicine']) {
+        expect(find.textContaining(made, skipOffstage: false), findsNothing, reason: made);
+      }
+      await close(tester);
+    });
+
+    testWidgets('opening an alert tells Mom, and it stays the one being answered', (tester) async {
+      final state = await pump(tester, AppMode.caregiver);
+      await online(tester);
+      await change(tester, [_alert('a', AlertKind.help)]);
+      expect(find.text('Mom asked for help'), findsWidgets);
+      await tester.tap(find.text('Check now'));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('seen a'));
+
+      await change(tester, [
+        _alert('b', AlertKind.fall, minutesAgo: 0),
+        _alert('a', AlertKind.help, seen: true),
+      ]);
+      expect(state.currentAlert?.id, 'b');
+      await tester.ensureVisible(find.text("She's been taken care of"));
+      await tester.tap(find.text("She's been taken care of"));
+      await tester.pumpAndSettle();
+      expect(backend.calls, contains('resolve a false'));
+      expect(find.text('Marked as resolved'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an alert is not shown as closed when that failed', (tester) async {
+      await pump(tester, AppMode.caregiver);
+      await change(tester, [_alert('a', AlertKind.fall)]);
+      await tester.tap(find.text('Check now'));
+      await tester.pumpAndSettle();
+      backend.fails = true;
+      await tester.ensureVisible(find.text("False alarm, she's fine"));
+      await tester.tap(find.text("False alarm, she's fine"));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Marked as resolved'), findsNothing);
+      expect(find.text('Something went wrong. Try again.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await close(tester);
+    });
+
+    testWidgets('a new caregiver gives a name before linking', (tester) async {
+      final state = await pump(tester, AppMode.caregiver, known: false);
+      expect(backend.calls, isEmpty);
+      await tester.tap(find.text('Get started'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '010 1234 5678');
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '482913');
+      await tester.pumpAndSettle();
+      expect(find.text("What's your name?"), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Ahmed');
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(backend.name, 'Ahmed');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(state.status, LoadStatus.ready);
+      await tester.pump(const Duration(seconds: 31));
+      await close(tester);
+    });
+
+    testWidgets('an unlinked phone goes back to the linking screen', (tester) async {
+      final state = await pump(tester, AppMode.parent);
+      backend.push(const SignedOut());
+      await tester.pumpAndSettle();
+      expect(state.linked, isFalse);
+      expect(find.text('Welcome, Mom'), findsOneWidget);
+      await close(tester);
+    });
+  });
+
+  group('requests', () {
+    late _MemoryStore store;
+    var refreshes = 0;
+    var signedOut = 0;
+
+    ApiClient client(Future<http.Response> Function(http.Request) answer) =>
+        ApiClient(Uri.parse('http://localhost'), store, client: MockClient(answer))
+          ..onSignedOut = (() => signedOut++);
+
+    setUp(() {
+      store = _MemoryStore()..values['raaey.refreshToken'] = 'r0';
+      refreshes = signedOut = 0;
+    });
+
+    http.Response json(int status, Object body) => http.Response(jsonEncode(body), status);
+
+    test('share one refresh and save the new token', () async {
+      final api = client((request) async {
+        if (request.url.path == '/auth/refresh') {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          expect(jsonDecode(request.body), {'refresh_token': 'r$refreshes'});
+          refreshes++;
+          return json(200, {'access_token': 'a$refreshes', 'refresh_token': 'r$refreshes'});
+        }
+        // a1 has expired by now.
+        return request.headers['Authorization'] == 'Bearer a2' ? json(200, {}) : json(401, {});
+      });
+      await api.restore();
+      await Future.wait([for (var i = 0; i < 5; i++) api.get('/me')]);
+      expect(refreshes, 2);
+      expect(store.values['raaey.refreshToken'], 'r2');
+      expect(signedOut, 0);
+    });
+
+    test('a lost connection never signs anyone out', () async {
+      final api = client((_) async => throw http.ClientException('no internet'));
+      await api.restore();
+      await expectLater(api.get('/me'), throwsA(isA<ServiceException>()));
+      expect(store.values, isNotEmpty);
+      expect(signedOut, 0);
+    });
+
+    test('a refused refresh signs out once', () async {
+      final api = client((_) async => json(401, {}));
+      await api.restore();
+      for (var i = 0; i < 2; i++) {
+        await expectLater(api.get('/me'), throwsA(isA<ServiceException>()));
+      }
+      expect(store.values, isEmpty);
+      expect(signedOut, 1);
+    });
+
+    test('errors say what the person can do', () async {
+      for (final (status, body, problem) in [
+        (400, '{"error": {"code": "wrong_code"}}', ServiceProblem.wrongCode),
+        (429, '{"error": {"code": "too_many_tries"}}', ServiceProblem.tooManyTries),
+        (200, '<html>Hotel Wi-Fi</html>', ServiceProblem.failed),
+        (502, 'Bad gateway', ServiceProblem.failed),
+      ]) {
+        final api = client((_) async => http.Response(body, status));
+        await expectLater(
+          api.postOpen('/device/link', {}),
+          throwsA(isA<ServiceException>().having((e) => e.problem, 'problem', problem)),
+        );
+      }
+    });
+
+    test('a release build needs https', () {
+      expect(() => AppConfig.checkAddress('http://raaey.app', release: true), throwsArgumentError);
+      expect(() => AppConfig.checkAddress('raaey', release: false), throwsArgumentError);
+      expect(AppConfig.checkAddress('https://raaey.app', release: true).host, 'raaey.app');
+    });
+  });
+
+  group('asking for help', () {
+    test('keeps trying with the same ID, and remembers over a restart', () async {
+      final ids = <String>[];
+      final progress = <HelpStatus>[];
+      HelpSender sender({required int failures}) => HelpSender(
+            delays: const [0],
+            send: (id, at) async {
+              ids.add(id);
+              if (ids.length <= failures) throw const ServiceException(ServiceProblem.offline);
+              return _alert('h', AlertKind.help);
+            },
+            onProgress: (status, _) => progress.add(status),
+          );
+
+      final first = sender(failures: 1000);
+      await first.ask();
+      await first.ask();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      first.dispose();
+      expect(progress, contains(HelpStatus.retrying));
+      expect(ids.length, greaterThan(1));
+
+      final second = sender(failures: ids.length + 2);
+      await second.resume();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(progress.last, HelpStatus.delivered);
+      expect(ids.toSet(), hasLength(1));
+
+      final sent = ids.length;
+      await sender(failures: 0).resume();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(ids, hasLength(sent));
+    });
+
+    test('a press just as the last one is delivered is also sent', () async {
+      late HelpSender sender;
+      final ids = <String>[];
+      sender = HelpSender(
+        send: (id, at) async {
+          ids.add(id);
+          return _alert('h', AlertKind.help);
+        },
+        onProgress: (status, _) {
+          if (status == HelpStatus.delivered && ids.length == 1) unawaited(sender.ask());
+        },
+      );
+      await sender.ask();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(ids.toSet(), hasLength(2));
+    });
+  });
+
+  test('the live connection comes back by itself, with the token in a message', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final hellos = <Object?>[];
+    final paths = <String>[];
+    server.transform(WebSocketTransformer()).listen((socket) {
+      socket.listen((hello) {
+        hellos.add(jsonDecode(hello as String));
+        // The first token is refused, the second connection drops.
+        if (hellos.length == 1) {
+          socket.close(4401);
+          return;
+        }
+        socket.add('{"type": "ready"}');
+        if (hellos.length == 2) socket.close();
+      });
+    });
+    var rejected = 0;
+    final states = <bool>[];
+    final live = LiveConnection(
+      uri: Uri.parse('ws://127.0.0.1:${server.port}/live'),
+      token: () async => 'token$rejected',
+      onRejected: () async => rejected++,
+      onChanged: () => paths.add('changed'),
+      onOnline: states.add,
+      delays: const [0],
+    )..start();
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    live.stop();
+    expect(hellos, [
+      {'token': 'token0'},
+      {'token': 'token1'},
+      {'token': 'token1'},
+    ]);
+    expect(rejected, 1);
+    expect(states, [false, true, false, true]);
+    expect(paths, hasLength(2));
+  });
+}

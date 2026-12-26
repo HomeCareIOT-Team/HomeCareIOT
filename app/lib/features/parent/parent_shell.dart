@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../models/care_models.dart';
+import '../../models/home_status.dart';
 import '../../state/app_state.dart';
 import '../../state/presenters.dart';
 import '../../theme/raaey_colors.dart';
@@ -116,8 +119,10 @@ class _ParentHome extends StatelessWidget {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
     final next = state.nextMedicine;
+    final live = state.isLive;
+    final name = state.firstContact?.name ?? s.someone;
     final medValue = next == null
-        ? s.parentMedValue
+        ? (live ? s.noMedicine : s.parentMedValue)
         : '${next.nameFor(s.isArabic)} · ${formatTime(next.minutes, s)}';
     final taken = state.medTaken;
 
@@ -130,25 +135,26 @@ class _ParentHome extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: _ConnectedChip(text: s.parentConnected),
+                child: _ConnectedChip(
+                  text: !live
+                      ? s.parentConnected
+                      : state.online
+                          ? s.connectedTo(name)
+                          : s.disconnectedTitle,
+                  online: !live || state.online,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 24),
-        Text(s.parentGreeting, style: rx(20, color: RaaeyColors.inkSecondary)),
-        Text(
-          s.sampleClock,
-          style: rx(76, weight: FontWeight.w500, color: RaaeyColors.navy, height: 1.08)
-              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-        ),
-        Text(s.parentDate, style: rx(18, color: RaaeyColors.inkSecondary)),
+        const _Clock(),
         const SizedBox(height: 18),
-        _MedicineCard(medValue: medValue, taken: taken, onTake: state.takeMedicine),
+        _MedicineCard(medValue: medValue, taken: taken, onTake: live && next == null ? null : state.takeMedicine),
         const Spacer(),
         const SizedBox(height: 18),
         _BigButton(
-          label: s.parentCallAhmed,
+          label: live ? s.callPerson(name) : s.parentCallAhmed,
           icon: Icons.call_rounded,
           onTap: state.parentCallAhmed,
           gradient: const [RaaeyColors.navyLift, RaaeyColors.navy],
@@ -187,10 +193,65 @@ class _ParentHome extends StatelessWidget {
   }
 }
 
+/// Greeting, time and date. Keeps itself up to date on a real phone.
+class _Clock extends StatefulWidget {
+  const _Clock();
+
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppScope.read(context).isLive) {
+      _timer ??= Timer.periodic(const Duration(seconds: 5), (_) => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.read(context);
+    final s = AppStrings.of(context);
+    final now = state.now();
+    final live = state.isLive;
+    // "10:24", without am or pm, as on the sample screen.
+    final clock = formatTime(now.hour * 60 + now.minute, s).split(' ').first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          live && (now.hour >= 12 || now.hour < 4) ? s.eveningGreeting : s.parentGreeting,
+          style: rx(20, color: RaaeyColors.inkSecondary),
+        ),
+        Text(
+          live ? clock : s.sampleClock,
+          style: rx(76, weight: FontWeight.w500, color: RaaeyColors.navy, height: 1.08)
+              .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+        Text(
+          live ? MaterialLocalizations.of(context).formatFullDate(now) : s.parentDate,
+          style: rx(18, color: RaaeyColors.inkSecondary),
+        ),
+      ],
+    );
+  }
+}
+
 class _ConnectedChip extends StatelessWidget {
-  const _ConnectedChip({required this.text});
+  const _ConnectedChip({required this.text, required this.online});
 
   final String text;
+  final bool online;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +265,10 @@ class _ConnectedChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const LiveDot(color: RaaeyColors.emerald),
+          if (online)
+            const LiveDot(color: RaaeyColors.emerald)
+          else
+            const Icon(Icons.cloud_off_rounded, size: 16, color: RaaeyColors.amberText),
           const SizedBox(width: 7),
           Flexible(
             child: Text(text, style: rx(13, color: const Color(0xFF4F5868))),
@@ -220,7 +284,9 @@ class _MedicineCard extends StatelessWidget {
 
   final String medValue;
   final bool taken;
-  final VoidCallback onTake;
+
+  /// Null when there is nothing to take, which hides the button.
+  final VoidCallback? onTake;
 
   @override
   Widget build(BuildContext context) {
@@ -253,8 +319,8 @@ class _MedicineCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Pressable(
+              if (onTake != null) const SizedBox(width: 10),
+              if (onTake != null) Pressable(
                 onTap: taken ? null : onTake,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
@@ -490,7 +556,7 @@ class _AreYouOkay extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          s.parentPromptBody,
+          state.isLive ? s.livePromptBody : s.parentPromptBody,
           textAlign: TextAlign.center,
           style: rx(18, color: RaaeyColors.inkSecondary, height: 1.6),
         ),
@@ -749,27 +815,70 @@ class _HelpSent extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
+    final name = state.firstContact?.name ?? s.someone;
+    final request = state.helpAlert;
+    // "Knows" only once somebody really opened it.
+    final (title, body) = !state.isLive
+        ? (s.parentSentTitle, s.parentSentBody)
+        : switch (state.help) {
+            HelpStatus.retrying => (s.helpRetryTitle, s.helpRetryBody),
+            HelpStatus.delivered when request?.seen ?? false => (
+                s.helpSeenTitle,
+                s.helpSeenBy(request!.seenBy ?? s.someone),
+              ),
+            HelpStatus.delivered => (s.helpDeliveredTitle, '${s.helpWaiting(name)} ${s.urgentCall}'),
+            _ => (s.helpSendingTitle, s.urgentCall),
+          };
+    final sent = !state.isLive || state.help == HelpStatus.delivered;
     return _ParentPage(
       topPadding: 70,
       children: [
-        const Center(child: SuccessBadge(size: 160, core: 100, iconSize: 56)),
+        Center(
+          child: sent
+              ? const SuccessBadge(size: 160, core: 100, iconSize: 56)
+              : const SizedBox(
+                  width: 160,
+                  height: 160,
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: CircularProgressIndicator(strokeWidth: 8, color: RaaeyColors.critical),
+                  ),
+                ),
+        ),
         const SizedBox(height: 16),
         Semantics(
           liveRegion: true,
           child: Text(
-            s.parentSentTitle,
+            title,
             textAlign: TextAlign.center,
             style: rx(32, weight: FontWeight.w600, color: RaaeyColors.navy),
           ),
         ),
         const SizedBox(height: 16),
         Text(
-          s.parentSentBody,
+          body,
           textAlign: TextAlign.center,
           style: rx(18, color: RaaeyColors.inkSecondary, height: 1.6),
         ),
         const Spacer(),
         const SizedBox(height: 16),
+        if (state.isLive) ...[
+          _OutlineBigButton(
+            label: s.callAmbulance,
+            icon: Icons.emergency_rounded,
+            onTap: () => state.callService(CallTarget.ambulance, Actor.parent),
+            color: RaaeyColors.critical,
+            borderColor: RaaeyColors.critical,
+            borderWidth: 2,
+          ),
+          const SizedBox(height: 12),
+          _OutlineBigButton(
+            label: s.callPerson(name),
+            icon: Icons.call_rounded,
+            onTap: state.parentCallAhmed,
+          ),
+          const SizedBox(height: 12),
+        ],
         _OutlineBigButton(label: s.back, onTap: state.parentBack),
       ],
     );

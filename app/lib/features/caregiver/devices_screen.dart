@@ -4,6 +4,7 @@ import '../../l10n/app_strings.dart';
 import '../../state/app_state.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/common.dart';
 import '../../widgets/decor.dart';
 import 'caregiver_shell.dart';
@@ -15,11 +16,32 @@ class DevicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
-    final sensors = [
-      (Icons.videocam_rounded, s.sensor1, s.sensor1d),
-      (Icons.sensors_rounded, s.sensor2, s.sensor2d),
-      (Icons.door_front_door_rounded, s.sensor3, s.sensor3d),
-      (Icons.smartphone_rounded, s.sensor4, s.sensor4d),
+    final live = state.isLive;
+    final linked = [...?state.home?.devices];
+    final onlineCount = linked.where((d) => d.isOnline(state.now())).length;
+    final sensors = live
+        ? [
+            for (final device in linked)
+              (
+                device.isCamera ? Icons.videocam_rounded : Icons.smartphone_rounded,
+                device.isCamera
+                    ? [s.cameraName, ?device.room].join(' · ')
+                    : s.settingsMomPhone,
+                device.isOnline(state.now())
+                    ? s.momPhoneOnline
+                    : device.lastSeen == null
+                        ? s.neverSeen
+                        : s.lastSeen(formatAgo(device.lastSeen!, state.now(), s)),
+                device.isOnline(state.now()),
+              ),
+            if (state.momPhone == null)
+              (Icons.smartphone_rounded, s.settingsMomPhone, s.momPhoneMissing, false),
+          ]
+        : [
+      (Icons.videocam_rounded, s.sensor1, s.sensor1d, true),
+      (Icons.sensors_rounded, s.sensor2, s.sensor2d, true),
+      (Icons.door_front_door_rounded, s.sensor3, s.sensor3d, true),
+      (Icons.smartphone_rounded, s.sensor4, s.sensor4d, true),
     ];
     return CareScreenScroll(
       showTopBar: true,
@@ -27,14 +49,18 @@ class DevicesScreen extends StatelessWidget {
       children: [
         PageTitle(
           title: s.devicesTitle,
-          subtitle: s.devicesSub,
+          subtitle: live ? s.devicesOnline(onlineCount, linked.length) : s.devicesSub,
           subtitleLeading: Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(color: RaaeyColors.emerald, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: live && onlineCount == 0 ? RaaeyColors.inkMuted : RaaeyColors.emerald,
+              shape: BoxShape.circle,
+            ),
           ),
         ),
         _PrivacyCard(on: state.cameraOn, onTap: state.toggleCamera, s: s),
+        if (live) InfoNote(s.switchNote),
         RaaeyCard(
           radius: 24,
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -69,7 +95,11 @@ class DevicesScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(Icons.check_circle_rounded, size: 22, color: RaaeyColors.emerald),
+                        Icon(
+                          sensors[i].$4 ? Icons.check_circle_rounded : Icons.cloud_off_rounded,
+                          size: 22,
+                          color: sensors[i].$4 ? RaaeyColors.emerald : RaaeyColors.inkMuted,
+                        ),
                       ],
                     ),
                   ),
