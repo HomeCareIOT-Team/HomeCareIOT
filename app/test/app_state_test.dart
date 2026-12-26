@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raaey/data/raaey_service.dart';
+import 'package:raaey/data/sample_service.dart';
 import 'package:raaey/l10n/app_strings.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/state/app_state.dart';
 import 'package:raaey/utils/formatters.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const ar = AppStringsAr();
@@ -27,7 +30,14 @@ void main() {
   group('AppState', () {
     late AppState state;
 
-    setUp(() => state = AppState(locale: const Locale('en')));
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      state = AppState(
+        locale: const Locale('en'),
+        service: SampleRaaeyService(delay: Duration.zero),
+      );
+      await state.load();
+    });
     tearDown(() => state.dispose());
 
     test('finds the next routine item and next medicine', () {
@@ -134,4 +144,72 @@ void main() {
     expect(ar.dayNames.length, 7);
     expect(en.dayNames.length, 7);
   });
+
+  group('loading and saving', () {
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('starts loading and becomes ready with the routine', () async {
+      final state = AppState(service: SampleRaaeyService(delay: Duration.zero));
+      addTearDown(state.dispose);
+      expect(state.status, LoadStatus.loading);
+      await state.load();
+      expect(state.status, LoadStatus.ready);
+      expect(state.routine, isNotEmpty);
+    });
+
+    test('reports offline and failed loads', () async {
+      for (final (problem, status) in [
+        (ServiceProblem.offline, LoadStatus.offline),
+        (ServiceProblem.failed, LoadStatus.failed),
+      ]) {
+        final state = AppState(service: SampleRaaeyService(delay: Duration.zero, problem: problem));
+        await state.load();
+        expect(state.status, status);
+        state.dispose();
+      }
+    });
+
+    test('routine changes are kept between launches', () async {
+      final first = AppState(service: SampleRaaeyService(delay: Duration.zero));
+      await first.load();
+      final before = first.routine.length;
+      first.saveRoutine(
+        RoutineDraft(
+          type: RoutineType.med,
+          name: 'Vitamin D',
+          minutes: 8 * 60,
+          days: allDays,
+          remind: true,
+        ),
+        const AppStringsEn(),
+      );
+      first.deleteRoutine(first.routine.first.id);
+      await Future<void>.delayed(Duration.zero);
+      first.dispose();
+
+      final second = AppState(service: SampleRaaeyService(delay: Duration.zero));
+      addTearDown(second.dispose);
+      await second.load();
+      expect(second.routine.length, before);
+      expect(second.routine.map((i) => i.nameFor(false)), contains('Vitamin D'));
+    });
+
+    test('a failed save keeps the change and says so', () async {
+      final state = AppState(service: _SaveFails());
+      addTearDown(state.dispose);
+      await state.load();
+      state.deleteRoutine(state.routine.first.id);
+      await Future<void>.delayed(Duration.zero);
+      expect(state.toast?.kind, ToastKind.saveFailed);
+    });
+  });
+}
+
+/// Loads normally but can't save, like a phone that lost its connection.
+class _SaveFails extends SampleRaaeyService {
+  _SaveFails() : super(delay: Duration.zero);
+
+  @override
+  Future<void> saveRoutine(List<RoutineItem> routine) async =>
+      throw const ServiceException(ServiceProblem.offline);
 }

@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../models/care_models.dart';
@@ -28,9 +31,26 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _down = false;
+  DateTime _downAt = DateTime(0);
 
   void _setDown(bool value) {
     if (_down != value && mounted) setState(() => _down = value);
+  }
+
+  /// Shows the pressed look the moment a finger lands. The tap itself is only
+  /// confirmed once Flutter knows it isn't a scroll, which is too late for
+  /// feedback and made buttons feel slow.
+  void _press() {
+    _downAt = DateTime.now();
+    _setDown(true);
+  }
+
+  /// Keeps a quick tap's pressed look on screen long enough to be seen.
+  void _release() {
+    final held = DateTime.now().difference(_downAt);
+    const minimum = Duration(milliseconds: 90);
+    if (held >= minimum) return _setDown(false);
+    Future.delayed(minimum - held, () => _setDown(false));
   }
 
   @override
@@ -45,17 +65,21 @@ class _PressableState extends State<Pressable> {
       label: widget.semanticLabel,
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: enabled ? (_) => _setDown(true) : null,
-          onTapUp: enabled ? (_) => _setDown(false) : null,
-          onTapCancel: enabled ? () => _setDown(false) : null,
-          onTap: widget.onTap,
-          child: AnimatedScale(
-            scale: _down && !reduceMotion ? widget.pressedScale : 1.0,
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
-            child: widget.child,
+        child: Listener(
+          onPointerDown: enabled ? (_) => _press() : null,
+          onPointerUp: enabled ? (_) => _release() : null,
+          onPointerCancel: enabled ? (_) => _setDown(false) : null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // The page started scrolling instead: drop the pressed look.
+            onTapCancel: enabled ? () => _setDown(false) : null,
+            onTap: widget.onTap,
+            child: AnimatedScale(
+              scale: _down && !reduceMotion ? widget.pressedScale : 1.0,
+              duration: const Duration(milliseconds: 110),
+              curve: Curves.easeOut,
+              child: widget.child,
+            ),
           ),
         ),
       ),
@@ -73,7 +97,6 @@ class RaaeyCard extends StatelessWidget {
     this.color = RaaeyColors.surface,
     this.gradient,
     this.border,
-    this.shadows = RaaeyShadows.card,
     this.onTap,
     this.semanticLabel,
   });
@@ -84,7 +107,6 @@ class RaaeyCard extends StatelessWidget {
   final Color color;
   final Gradient? gradient;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
   final VoidCallback? onTap;
   final String? semanticLabel;
 
@@ -98,7 +120,6 @@ class RaaeyCard extends StatelessWidget {
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         border: border ?? Border.all(color: RaaeyColors.hairline),
-        boxShadow: shadows,
       ),
       child: child,
     );
@@ -119,7 +140,6 @@ class IconTile extends StatelessWidget {
     this.foreground = RaaeyColors.navy,
     this.circle = false,
     this.border,
-    this.shadows,
   });
 
   final IconData icon;
@@ -130,7 +150,6 @@ class IconTile extends StatelessWidget {
   final Color foreground;
   final bool circle;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +162,6 @@ class IconTile extends StatelessWidget {
         shape: circle ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circle ? null : BorderRadius.circular(radius),
         border: border,
-        boxShadow: shadows,
       ),
       child: Icon(icon, size: iconSize, color: foreground),
     );
@@ -228,7 +246,6 @@ class CircleIconButton extends StatelessWidget {
     this.background = RaaeyColors.surface,
     this.foreground = RaaeyColors.navy,
     this.border = const Border.fromBorderSide(BorderSide(color: Color(0x14172338))),
-    this.shadows = RaaeyShadows.button,
   });
 
   final IconData icon;
@@ -239,7 +256,6 @@ class CircleIconButton extends StatelessWidget {
   final Color background;
   final Color foreground;
   final BoxBorder? border;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -254,7 +270,6 @@ class CircleIconButton extends StatelessWidget {
           color: background,
           shape: BoxShape.circle,
           border: border,
-          boxShadow: shadows,
         ),
         child: Icon(icon, size: iconSize, color: foreground),
       ),
@@ -326,10 +341,6 @@ class RaaeySwitch extends StatelessWidget {
           decoration: const BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(color: Color(0x40000000), offset: Offset(0, 1), blurRadius: 3),
-              BoxShadow(color: Color(0x1A000000), offset: Offset(0, 3), blurRadius: 8),
-            ],
           ),
         ),
       ),
@@ -393,7 +404,6 @@ class ActionButton extends StatelessWidget {
     this.radius = 18,
     this.fontSize = 15.5,
     this.iconSize = 21,
-    this.shadows,
   });
 
   final String label;
@@ -407,7 +417,6 @@ class ActionButton extends StatelessWidget {
   final double radius;
   final double fontSize;
   final double iconSize;
-  final List<BoxShadow>? shadows;
 
   @override
   Widget build(BuildContext context) {
@@ -422,7 +431,6 @@ class ActionButton extends StatelessWidget {
           gradient: gradient,
           borderRadius: BorderRadius.circular(radius),
           border: borderColor == null ? null : Border.all(color: borderColor!, width: 1.5),
-          boxShadow: shadows,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -531,6 +539,26 @@ class SheetHandle extends StatelessWidget {
           borderRadius: BorderRadius.circular(3),
         ),
       ),
+    );
+  }
+}
+
+/// Frosted-glass blur of whatever is behind [child].
+///
+/// Skipped on the web: there the blur is recomputed on every frame while the
+/// page scrolls underneath it, which makes scrolling stutter on phones.
+class Frosted extends StatelessWidget {
+  const Frosted({super.key, required this.sigma, required this.child});
+
+  final double sigma;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return child;
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+      child: child,
     );
   }
 }

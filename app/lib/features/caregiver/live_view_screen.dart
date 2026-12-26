@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
@@ -82,14 +80,6 @@ class _CameraFeed extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0xBF071226),
-            offset: Offset(0, 26),
-            blurRadius: 50,
-            spreadRadius: -26,
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
@@ -156,8 +146,8 @@ class _CameraFeed extends StatelessWidget {
                 bottom: 14,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: Frosted(
+                    sigma: 12,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(

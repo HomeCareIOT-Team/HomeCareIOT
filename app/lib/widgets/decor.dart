@@ -1,11 +1,17 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../theme/raaey_colors.dart';
 
+/// Whether looping decorations (pulses, ripples, breathing) hold still.
+///
+/// Always on the web: there every animation frame redraws the whole screen,
+/// so a pulse that never stops keeps the phone's GPU busy and makes
+/// scrolling and taps stutter. The installed apps keep the animations.
 bool _reduceMotion(BuildContext context) =>
-    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    kIsWeb || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
 /// Faint concentric rings — Raaey's "watching over" motif.
 class ConcentricRings extends StatelessWidget {
@@ -162,7 +168,7 @@ class _LiveDotState extends State<LiveDot> with SingleTickerProviderStateMixin {
       height: widget.size,
       decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
     );
-    return SizedBox(
+    return RepaintBoundary(child: SizedBox(
       width: widget.size,
       height: widget.size,
       child: Stack(
@@ -182,7 +188,7 @@ class _LiveDotState extends State<LiveDot> with SingleTickerProviderStateMixin {
           dot,
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -243,12 +249,12 @@ class _RippleRingsState extends State<RippleRings> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
+    return RepaintBoundary(child: IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [_ring(0), _ring(0.5)],
       ),
-    );
+    ));
   }
 }
 
@@ -284,14 +290,14 @@ class _BreatheState extends State<Breathe> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return RepaintBoundary(child: AnimatedBuilder(
       animation: _c,
       builder: (context, child) => Transform.scale(
         scale: 1 + 0.05 * math.sin(_c.value * math.pi),
         child: child,
       ),
       child: widget.child,
-    );
+    ));
   }
 }
 
@@ -327,7 +333,7 @@ class _VoiceWaveformState extends State<VoiceWaveform> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
+    return RepaintBoundary(child: ExcludeSemantics(
       child: SizedBox(
         height: 56,
         child: AnimatedBuilder(
@@ -346,7 +352,7 @@ class _VoiceWaveformState extends State<VoiceWaveform> with SingleTickerProvider
           },
         ),
       ),
-    );
+    ));
   }
 
   Widget _bar(int i, double seconds) {
@@ -552,7 +558,7 @@ class _ScanLineState extends State<ScanLine> with SingleTickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     if (!_c.isAnimating) return const SizedBox.shrink();
-    return IgnorePointer(
+    return RepaintBoundary(child: IgnorePointer(
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, child) {
@@ -575,6 +581,6 @@ class _ScanLineState extends State<ScanLine> with SingleTickerProviderStateMixin
           ),
         ),
       ),
-    );
+    ));
   }
 }

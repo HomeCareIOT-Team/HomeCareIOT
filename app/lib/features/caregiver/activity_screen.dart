@@ -7,6 +7,7 @@ import '../../state/presenters.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/page_entrance.dart';
 import '../../widgets/decor.dart';
 import '../../widgets/surfaces.dart';
 import '../../widgets/timeline.dart';
@@ -217,6 +218,9 @@ class _SleepBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) => TweenAnimationBuilder<double>(
+        // A new key each visit restarts the bars from zero, so they grow
+        // every time the Activity page is opened.
+        key: ValueKey(PageVisit.of(context)),
         tween: Tween(begin: 0, end: fraction),
         duration: const Duration(milliseconds: 700),
         curve: Curves.easeOutCubic,

@@ -2,22 +2,41 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../data/local_settings.dart';
+import '../data/raaey_service.dart';
 import '../data/sample_data.dart';
+import '../data/sample_service.dart';
 import '../l10n/app_strings.dart';
 import '../models/care_models.dart';
 
+/// Whether the app's data is ready to show.
+enum LoadStatus { loading, ready, offline, failed }
+
 /// App-wide state for the caregiver app and the parent's simple mode.
 ///
-/// Mirrors the behaviour of the v2 prototype. Everything is local sample data
-/// for now; the methods here are where calls to the Raaey backend will go.
+/// Mirrors the behaviour of the v2 prototype. Data comes from [service],
+/// which answers with sample data until the Raaey backend is connected.
 class AppState extends ChangeNotifier {
-  AppState({Locale locale = const Locale('ar')}) : _locale = locale;
+  AppState({
+    Locale locale = const Locale('ar'),
+    AppMode mode = AppMode.caregiver,
+    RaaeyService? service,
+    bool signedIn = false,
+    bool linked = false,
+  })  : _locale = locale,
+        _mode = mode,
+        _signedIn = signedIn,
+        _linked = linked,
+        service = service ?? SampleRaaeyService();
+
+  final RaaeyService service;
 
   static const toastDuration = Duration(milliseconds: 2600);
 
   Locale _locale;
-  AppMode _mode = AppMode.caregiver;
+  AppMode _mode;
   CareScreen _screen = CareScreen.home;
+  int _screenVisits = 0;
   bool _alertActive = false;
   AlertKind _alertKind = AlertKind.fall;
   bool _cameraOn = true;
@@ -26,7 +45,10 @@ class AppState extends ChangeNotifier {
   bool _medTaken = false;
   bool _reminderSent = false;
   ReminderOutcome? _reminderOutcome;
-  List<RoutineItem> _routine = List.of(SampleData.routine);
+  LoadStatus _status = LoadStatus.loading;
+  bool _signedIn;
+  bool _linked;
+  List<RoutineItem> _routine = const [];
   final List<LogEntry> _log = [];
   ToastMessage? _toast;
   Timer? _toastTimer;
@@ -34,10 +56,21 @@ class AppState extends ChangeNotifier {
   int _nextRoutineId = 100;
   int _resetGeneration = 0;
 
+  LoadStatus get status => _status;
+
+  /// Caregiver app: whether the caregiver has signed in on this phone.
+  bool get signedIn => _signedIn;
+
+  /// Mom's app: whether this phone has been linked to a caregiver.
+  bool get linked => _linked;
   Locale get locale => _locale;
   bool get isArabic => _locale.languageCode == 'ar';
   AppMode get mode => _mode;
   CareScreen get screen => _screen;
+
+  /// Goes up each time a different screen is opened, so screens can replay
+  /// their entrance animations.
+  int get screenVisits => _screenVisits;
   bool get alertActive => _alertActive;
   AlertKind get alertKind => _alertKind;
   bool get isFall => _alertKind == AlertKind.fall;
@@ -98,11 +131,63 @@ class AppState extends ChangeNotifier {
     return seen;
   }
 
+  // -------------------------------------------------------------------- data
+
+  /// Loads the app's data, showing the loading screen until it arrives and
+  /// the offline or error screen if it can't. Also used by "Try again".
+  Future<void> load() async {
+    if (_status != LoadStatus.loading) {
+      _status = LoadStatus.loading;
+      notifyListeners();
+    }
+    try {
+      final data = await service.load();
+      _routine = List.of(data.routine);
+      _nextRoutineId = _routine.fold(_nextRoutineId, (n, item) => item.id >= n ? item.id + 1 : n);
+      _status = LoadStatus.ready;
+    } on ServiceException catch (e) {
+      _status = e.problem == ServiceProblem.offline ? LoadStatus.offline : LoadStatus.failed;
+    }
+    notifyListeners();
+  }
+
+  /// Stores the routine. The change stays on screen either way; when it
+  /// can't be stored, the caregiver is told so they can try again later.
+  Future<void> _persistRoutine() async {
+    try {
+      await service.saveRoutine(_routine);
+    } on ServiceException {
+      _showToast(ToastKind.saveFailed);
+    }
+  }
+
+  // ------------------------------------------------------------ account
+
+  void finishSignIn() {
+    _signedIn = true;
+    LocalSettings.saveSignedIn(true);
+    notifyListeners();
+  }
+
+  void signOut() {
+    _signedIn = false;
+    _screen = CareScreen.home;
+    LocalSettings.saveSignedIn(false);
+    notifyListeners();
+  }
+
+  void finishLinking() {
+    _linked = true;
+    LocalSettings.saveLinked(true);
+    notifyListeners();
+  }
+
   // ---------------------------------------------------------------- settings
 
   void setLocale(Locale locale) {
     if (locale == _locale) return;
     _locale = locale;
+    LocalSettings.saveLocale(locale);
     notifyListeners();
   }
 
@@ -120,6 +205,7 @@ class AppState extends ChangeNotifier {
   void go(CareScreen screen) {
     if (screen == _screen) return;
     _screen = screen;
+    _screenVisits++;
     notifyListeners();
   }
 
@@ -210,6 +296,7 @@ class AppState extends ChangeNotifier {
       for (final item in _routine) item.id == id ? item.withRemind(!item.remind) : item,
     ];
     notifyListeners();
+    _persistRoutine();
   }
 
   /// Adds a routine item, or updates [editingId] when given.
@@ -255,6 +342,7 @@ class AppState extends ChangeNotifier {
       ];
     }
     _showToast(ToastKind.routineSaved);
+    _persistRoutine();
     _addLog(LogEntry(
       LogKind.routineUpdated,
       routineName: name,
@@ -266,6 +354,7 @@ class AppState extends ChangeNotifier {
     _routine = _routine.where((item) => item.id != id).toList();
     _showToast(ToastKind.routineDeleted);
     notifyListeners();
+    _persistRoutine();
   }
 
   static String typeLabel(RoutineType type, AppStrings s) => switch (type) {

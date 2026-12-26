@@ -1,13 +1,19 @@
 # Raaey (راعي) — Flutter app
 
-The front end of Raaey: the **caregiver app** and the parent's **simple mode**,
-built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
+The front end of Raaey: two apps built from one codebase, the **caregiver app**
+and the parent's **simple app**, built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
 English available from Settings.
 
-Everything currently runs on **sample data** (`lib/data/sample_data.dart` and
-the methods in `lib/state/app_state.dart`). Those methods are where the calls to
-the Raaey backend (sensors, fall detection, routine and alert models in this
-repository) will go.
+Everything currently runs on **sample data**. All data goes through one
+interface, `RaaeyService` (`lib/data/raaey_service.dart`); connecting the Raaey
+backend (sensors, fall detection, routine and alert models in this repository)
+means writing one class that implements it. Until then `SampleRaaeyService`
+answers with `lib/data/sample_data.dart` and keeps the caregiver's routine
+changes on the phone between launches. The language picked in Settings is also
+remembered.
+
+While data loads the apps show a loading screen; when it can't load they show
+an offline or error screen with "Try again", and a failed save says so.
 
 ## What's included
 
@@ -31,10 +37,22 @@ Parent's simple mode
 - "Are you okay?" check after a possible fall, the spoken medicine reminder,
   confirmation screens, calling screen and "Ahmed knows".
 
-Demo controls — in debug and profile builds a small tab on the screen edge
-opens controls to switch between the caregiver and parent phones, change
-language, simulate a fall, send the medicine reminder and reset. They are
-hidden in release builds (`kShowDemoControls` in `lib/app.dart`).
+**First launch.** The caregiver signs in with a mobile number and a code sent by
+SMS, then sees a one-time code to type on Mom's phone (shown again any time
+from Settings → Mom's phone; Settings also has Sign out). Mom's app asks for
+that code once, then always opens straight to her home screen. Until the
+backend sends real texts, every code is accepted except `000000`, which shows
+the "wrong code" message.
+
+Each app has its own entry point:
+
+| App | Entry point | Run it |
+| --- | --- | --- |
+| Caregiver | `lib/main_caregiver.dart` | `flutter run` (or `-t lib/main_caregiver.dart`) |
+| Parent | `lib/main_parent.dart` | `flutter run -t lib/main_parent.dart` |
+
+Until the backend is connected the two apps don't talk to each other: "I need
+help" on the parent's phone does not yet reach the caregiver's phone.
 
 ## Getting started
 
@@ -47,7 +65,8 @@ The Android and iOS project folders are not committed yet. Generate them once
 cd app
 flutter create . --org com.raaey --project-name raaey --platforms=android,ios
 flutter pub get
-flutter run
+flutter run                           # caregiver app
+flutter run -t lib/main_parent.dart  # parent's app
 ```
 
 Then set the app name shown on the phone to **راعي**: `android:label` in
@@ -66,16 +85,17 @@ flutter test
 
 ```
 lib/
-  main.dart, app.dart        App entry, theme, locale, demo controls
+  main_caregiver.dart        Caregiver app entry (main.dart points here)
+  main_parent.dart           Parent's simple app entry
+  app.dart                   App shell, theme, locale, scroll behaviour
   theme/                     Colour tokens, shadows, Readex Pro text styles
   l10n/app_strings.dart      Every string in Arabic and English
   models/care_models.dart    Routine items, alerts, log entries…
-  data/sample_data.dart      Sample routine and sleep data
+  data/                      RaaeyService (backend interface), sample service, saved settings
   state/                     AppState (all behaviour) and presenters
   widgets/                   Shared building blocks (cards, rings, timeline…)
   features/caregiver/        Caregiver screens and sheets
   features/parent/           Parent's simple mode
-  features/demo/             Demo controls
 assets/
   fonts/                     Readex Pro (SIL Open Font License, see OFL.txt)
   brand/                     Approved Raaey logo files — never redraw or recolour

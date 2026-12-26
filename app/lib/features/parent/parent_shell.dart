@@ -50,8 +50,14 @@ class ParentShell extends StatelessWidget {
           ),
           child: SafeArea(
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 420),
+              duration: const Duration(milliseconds: 240),
               switchInCurve: Curves.easeOutCubic,
+              // Every screen fills the whole phone, so centred screens (calling,
+              // help sent…) sit in the middle instead of shrinking into a corner.
+              layoutBuilder: (current, previous) => Stack(
+                fit: StackFit.expand,
+                children: [...previous, if (current != null) current],
+              ),
               transitionBuilder: (child, animation) => FadeTransition(
                 opacity: animation,
                 child: SlideTransition(
@@ -225,14 +231,6 @@ class _MedicineCard extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: RaaeyColors.parentCardBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x73785A28),
-                offset: Offset(0, 16),
-                blurRadius: 32,
-                spreadRadius: -22,
-              ),
-            ],
           ),
           child: Row(
             children: [
@@ -301,14 +299,6 @@ class _EmergencyKey extends StatelessWidget {
           color: const Color(0xD9FFFFFF),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: RaaeyColors.parentChipBorder),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x80785A28),
-              offset: Offset(0, 8),
-              blurRadius: 18,
-              spreadRadius: -14,
-            ),
-          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -370,9 +360,6 @@ class _BigButton extends StatelessWidget {
             end: const Alignment(0.27, 1),
             colors: gradient,
           ),
-          boxShadow: [
-            BoxShadow(color: shadow, offset: const Offset(0, 18), blurRadius: 34, spreadRadius: -16),
-          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -435,14 +422,6 @@ class _OutlineBigButton extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: borderColor, width: borderWidth),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x80785A28),
-              offset: Offset(0, 12),
-              blurRadius: 26,
-              spreadRadius: -18,
-            ),
-          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -750,14 +729,6 @@ class _Calling extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [RaaeyColors.criticalBright, RaaeyColors.criticalDeep],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0xB3A31E2D),
-                  offset: Offset(0, 18),
-                  blurRadius: 32,
-                  spreadRadius: -12,
-                ),
-              ],
             ),
             child: const Icon(Icons.call_end_rounded, size: 40, color: Colors.white),
           ),
@@ -835,9 +806,6 @@ class _GradientCircle extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: colors,
         ),
-        boxShadow: [
-          BoxShadow(color: shadow, offset: const Offset(0, 18), blurRadius: 34, spreadRadius: -14),
-        ],
       ),
       child: Icon(icon, size: iconSize, color: Colors.white),
     );

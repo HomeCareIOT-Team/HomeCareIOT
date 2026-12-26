@@ -73,14 +73,6 @@ class _ActiveAlertCard extends StatelessWidget {
         end: Alignment.bottomCenter,
         colors: [RaaeyColors.criticalSurfaceTop, RaaeyColors.criticalSurfaceBottom],
       ),
-      shadows: const [
-        BoxShadow(
-          color: Color(0x80B42332),
-          offset: Offset(0, 16),
-          blurRadius: 32,
-          spreadRadius: -20,
-        ),
-      ],
       child: Row(
         children: [
           const IconTile(
@@ -90,14 +82,6 @@ class _ActiveAlertCard extends StatelessWidget {
             iconSize: 24,
             background: RaaeyColors.critical,
             foreground: Colors.white,
-            shadows: [
-              BoxShadow(
-                color: Color(0x99B42332),
-                offset: Offset(0, 10),
-                blurRadius: 18,
-                spreadRadius: -8,
-              ),
-            ],
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -165,14 +149,6 @@ class _AllQuiet extends StatelessWidget {
                   background: Colors.white,
                   foreground: RaaeyColors.emerald,
                   border: Border.fromBorderSide(BorderSide(color: RaaeyColors.emeraldTintBorder)),
-                  shadows: [
-                    BoxShadow(
-                      color: Color(0x991F9E7A),
-                      offset: Offset(0, 12),
-                      blurRadius: 24,
-                      spreadRadius: -12,
-                    ),
-                  ],
                 ),
               ],
             ),

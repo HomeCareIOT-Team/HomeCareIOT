@@ -1,11 +1,10 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../l10n/app_strings.dart';
 import '../state/app_state.dart';
 import '../state/presenters.dart';
 import '../theme/raaey_theme.dart';
+import 'common.dart';
 
 /// Shows [AppState.toast] above every screen and sheet.
 class ToastOverlay extends StatelessWidget {
@@ -66,19 +65,11 @@ class _ToastPill extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x8C081224),
-              offset: Offset(0, 18),
-              blurRadius: 36,
-              spreadRadius: -12,
-            ),
-          ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Frosted(
+            sigma: 12,
             child: Container(
               padding: const EdgeInsetsDirectional.fromSTEB(10, 9, 16, 9),
               decoration: BoxDecoration(

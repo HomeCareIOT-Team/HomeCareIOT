@@ -59,7 +59,6 @@ class _AlertSheetState extends State<AlertSheet> {
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(34)),
-        boxShadow: RaaeyShadows.sheet,
       ),
       child: SafeArea(
         top: false,
@@ -95,7 +94,6 @@ class _AlertSheetState extends State<AlertSheet> {
                 background: RaaeyColors.appBackground,
                 foreground: RaaeyColors.inkSecondary,
                 border: null,
-                shadows: null,
               ),
             ),
           ],
@@ -131,9 +129,6 @@ class _Detail extends StatelessWidget {
             decoration: BoxDecoration(
               color: RaaeyColors.criticalTint,
               borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(color: RaaeyColors.criticalRing, spreadRadius: 6),
-              ],
             ),
             child: const Icon(Icons.warning_rounded, size: 28, color: RaaeyColors.critical),
           ),
@@ -226,14 +221,6 @@ class _Detail extends StatelessWidget {
             end: Alignment(0.27, 1),
             colors: [Color(0xFFC02A3A), RaaeyColors.criticalDeep],
           ),
-          shadows: const [
-            BoxShadow(
-              color: Color(0xA6B42332),
-              offset: Offset(0, 12),
-              blurRadius: 24,
-              spreadRadius: -12,
-            ),
-          ],
         ),
         const SizedBox(height: 10),
         ActionButton(
@@ -329,14 +316,6 @@ class _Resolved extends StatelessWidget {
           label: s.done,
           onTap: onDone,
           background: RaaeyColors.navy,
-          shadows: const [
-            BoxShadow(
-              color: Color(0x9913294B),
-              offset: Offset(0, 12),
-              blurRadius: 24,
-              spreadRadius: -12,
-            ),
-          ],
         ),
       ],
     );
@@ -384,14 +363,6 @@ class SuccessBadge extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [RaaeyColors.emeraldBright, RaaeyColors.emeraldDark],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0xA6188463),
-                    offset: Offset(0, 12),
-                    blurRadius: 24,
-                    spreadRadius: -10,
-                  ),
-                ],
               ),
               child: Icon(Icons.check_rounded, size: iconSize, color: Colors.white),
             ),

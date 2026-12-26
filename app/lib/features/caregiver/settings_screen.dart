@@ -7,6 +7,7 @@ import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/common.dart';
+import '../onboarding/caregiver_onboarding.dart';
 import 'caregiver_shell.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -36,6 +37,7 @@ class SettingsScreen extends StatelessWidget {
         title: s.settingsMomPhone,
         value: s.momPhoneValue,
         connected: true,
+        onTap: () => _showLinkCode(context),
       ),
       _SettingRow(
         icon: Icons.emergency_rounded,
@@ -64,7 +66,80 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        RaaeyCard(
+          radius: 24,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: _SettingTile(
+            row: _SettingRow(
+              icon: Icons.logout_rounded,
+              title: s.settingsSignOut,
+              value: '',
+              onTap: () => _confirmSignOut(context),
+            ),
+            divider: false,
+          ),
+        ),
       ],
+    );
+  }
+
+  /// Shows the code that links Mom's phone again, e.g. for a new phone.
+  static void _showLinkCode(BuildContext context) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (route) => LinkMomPage(
+        onBack: () => Navigator.of(route).pop(),
+        onDone: () => Navigator.of(route).pop(),
+      ),
+    ));
+  }
+
+  static void _confirmSignOut(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x80081224),
+      builder: (sheet) {
+        final s = AppStrings.of(sheet);
+        return SafeArea(
+          child: Container(
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            decoration: BoxDecoration(
+              color: RaaeyColors.surface,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SheetHandle(),
+                const SizedBox(height: 10),
+                Text(s.signOutTitle, style: rx(19, weight: FontWeight.w700, color: RaaeyColors.navy)),
+                const SizedBox(height: 8),
+                Text(s.signOutBody, style: rx(14.5, color: RaaeyColors.inkSecondary, height: 1.6)),
+                const SizedBox(height: 20),
+                ActionButton(
+                  label: s.settingsSignOut,
+                  icon: Icons.logout_rounded,
+                  background: RaaeyColors.critical,
+                  onTap: () {
+                    Navigator.of(sheet).pop();
+                    AppScope.read(context).signOut();
+                  },
+                ),
+                const SizedBox(height: 8),
+                ActionButton(
+                  label: s.cancelAction,
+                  background: RaaeyColors.surface,
+                  foreground: RaaeyColors.navy,
+                  borderColor: RaaeyColors.warmBorder,
+                  onTap: () => Navigator.of(sheet).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -109,8 +184,10 @@ class _SettingTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(row.title, style: rx(14.5, weight: FontWeight.w500)),
-                const SizedBox(height: 2),
-                Text(row.value, style: rx(12.5, color: RaaeyColors.inkSecondary)),
+                if (row.value.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(row.value, style: rx(12.5, color: RaaeyColors.inkSecondary)),
+                ],
               ],
             ),
           ),
@@ -122,7 +199,7 @@ class _SettingTile extends StatelessWidget {
         ],
       ),
     );
-    if (row.connected) return MergeSemantics(child: content);
+    if (row.onTap == null) return MergeSemantics(child: content);
     return Pressable(onTap: row.onTap, pressedScale: 0.99, child: content);
   }
 }
