@@ -1,0 +1,15 @@
+dataset,source,tag,n,clips,subjects
+CAUCAFall,interval,lie_down,35,1,1
+CAUCAFall,interval,ordinary,3165,58,10
+CAUCAFall,interval,sit_down,238,10,10
+CAUCAFall,clip only,hopping,549,10,10
+CAUCAFall,clip only,kneeling,689,10,10
+CAUCAFall,clip only,picking_up,664,10,10
+CAUCAFall,clip only,sit_down,676,10,10
+GMDCSA24,interval,lie_down,210,11,4
+GMDCSA24,interval,ordinary,4609,102,4
+GMDCSA24,interval,sit_down,242,18,4
+GMDCSA24,clip only,bending,73,2,2
+GMDCSA24,clip only,picking_up,722,12,4
+GMDCSA24,clip only,push_ups,185,4,2
+GMDCSA24,clip only,sleeping,730,14,4

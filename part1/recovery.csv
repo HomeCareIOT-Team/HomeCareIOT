@@ -1,0 +1,5 @@
+label,n,original,new_pose,new_total,fallback_gain,old_lost_now_pose,old_lost_now_box,old_retained_now_lost
+fallen,1476,1144,896,965,69,7,48,234
+ignored,229,227,225,225,0,0,0,2
+negative,5061,4910,4801,4816,15,6,13,113
+positive,640,523,451,463,12,8,12,80

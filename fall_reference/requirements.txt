@@ -1,0 +1,10 @@
+av==19.1.0
+ultralytics==8.4.177
+pnnx==20260526
+ncnn==1.0.20261020
+numpy==2.3.5
+opencv-python==5.0.0.93
+scikit-learn==1.8.0
+torch==2.14.1
+scipy==1.16.3
+pandas==2.3.3

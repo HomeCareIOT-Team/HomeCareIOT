@@ -1,0 +1,102 @@
+folder,files,bytes
+Dataset CAUCAFall,9,1145236
+Dataset CAUCAFall\CAUCAFall\Subject.1\Fall backwards,254,54541859
+Dataset CAUCAFall\CAUCAFall\Subject.1\Fall forward,384,77362314
+Dataset CAUCAFall\CAUCAFall\Subject.1\Fall left,176,36949897
+Dataset CAUCAFall\CAUCAFall\Subject.1\Fall right,232,58194105
+Dataset CAUCAFall\CAUCAFall\Subject.1\Fall sitting,368,75292087
+Dataset CAUCAFall\CAUCAFall\Subject.1\Hop,368,72300831
+Dataset CAUCAFall\CAUCAFall\Subject.1\Kneel,442,88132153
+Dataset CAUCAFall\CAUCAFall\Subject.1\Pick up object,238,49735567
+Dataset CAUCAFall\CAUCAFall\Subject.1\Sit down,378,84755770
+Dataset CAUCAFall\CAUCAFall\Subject.1\Walk,488,110289376
+Dataset CAUCAFall\CAUCAFall\Subject.10\Fall backwards,552,125360089
+Dataset CAUCAFall\CAUCAFall\Subject.10\Fall forward,490,122855179
+Dataset CAUCAFall\CAUCAFall\Subject.10\Fall left,428,105137093
+Dataset CAUCAFall\CAUCAFall\Subject.10\Fall right,408,97669470
+Dataset CAUCAFall\CAUCAFall\Subject.10\Fall sitting,580,140481892
+Dataset CAUCAFall\CAUCAFall\Subject.10\Hop,500,113862409
+Dataset CAUCAFall\CAUCAFall\Subject.10\Kneel,526,121925954
+Dataset CAUCAFall\CAUCAFall\Subject.10\Pick up object,588,145647283
+Dataset CAUCAFall\CAUCAFall\Subject.10\Sit down,472,121876750
+Dataset CAUCAFall\CAUCAFall\Subject.10\Walk,452,104964459
+Dataset CAUCAFall\CAUCAFall\Subject.2\Fall backwards,244,54558061
+Dataset CAUCAFall\CAUCAFall\Subject.2\Fall forward,216,57639928
+Dataset CAUCAFall\CAUCAFall\Subject.2\Fall left,222,46864560
+Dataset CAUCAFall\CAUCAFall\Subject.2\Fall right,296,73388924
+Dataset CAUCAFall\CAUCAFall\Subject.2\Fall sitting,318,65943438
+Dataset CAUCAFall\CAUCAFall\Subject.2\Hop,346,71433569
+Dataset CAUCAFall\CAUCAFall\Subject.2\Kneel,264,54634845
+Dataset CAUCAFall\CAUCAFall\Subject.2\Pick up object,336,74788571
+Dataset CAUCAFall\CAUCAFall\Subject.2\Sit down,228,46948269
+Dataset CAUCAFall\CAUCAFall\Subject.2\Walk,492,87170312
+Dataset CAUCAFall\CAUCAFall\Subject.3\Fall backwards,336,84295944
+Dataset CAUCAFall\CAUCAFall\Subject.3\Fall forward,310,73104841
+Dataset CAUCAFall\CAUCAFall\Subject.3\Fall left,346,87685848
+Dataset CAUCAFall\CAUCAFall\Subject.3\Fall right,444,120877111
+Dataset CAUCAFall\CAUCAFall\Subject.3\Fall sitting,408,103970094
+Dataset CAUCAFall\CAUCAFall\Subject.3\Hop,328,74658074
+Dataset CAUCAFall\CAUCAFall\Subject.3\Kneel,430,105007494
+Dataset CAUCAFall\CAUCAFall\Subject.3\Pick up object,376,93575137
+Dataset CAUCAFall\CAUCAFall\Subject.3\Sit down,526,132029974
+Dataset CAUCAFall\CAUCAFall\Subject.3\Walk,356,88586700
+Dataset CAUCAFall\CAUCAFall\Subject.4\Fall backwards,388,90063607
+Dataset CAUCAFall\CAUCAFall\Subject.4\Fall forward,340,93986858
+Dataset CAUCAFall\CAUCAFall\Subject.4\Fall left,328,74752433
+Dataset CAUCAFall\CAUCAFall\Subject.4\Fall right,304,80838986
+Dataset CAUCAFall\CAUCAFall\Subject.4\Fall sitting,400,99795362
+Dataset CAUCAFall\CAUCAFall\Subject.4\Hop,292,61811836
+Dataset CAUCAFall\CAUCAFall\Subject.4\Kneel,448,101969155
+Dataset CAUCAFall\CAUCAFall\Subject.4\Pick up object,362,67641742
+Dataset CAUCAFall\CAUCAFall\Subject.4\Sit down,402,83514954
+Dataset CAUCAFall\CAUCAFall\Subject.4\Walk,484,110057044
+Dataset CAUCAFall\CAUCAFall\Subject.5\Fall backwards,432,85441936
+Dataset CAUCAFall\CAUCAFall\Subject.5\Fall forward,404,97744842
+Dataset CAUCAFall\CAUCAFall\Subject.5\Fall left,498,102455928
+Dataset CAUCAFall\CAUCAFall\Subject.5\Fall right,442,87810143
+Dataset CAUCAFall\CAUCAFall\Subject.5\Fall sitting,462,90914855
+Dataset CAUCAFall\CAUCAFall\Subject.5\Hop,248,48806751
+Dataset CAUCAFall\CAUCAFall\Subject.5\Kneel,421,81301739
+Dataset CAUCAFall\CAUCAFall\Subject.5\Pick up object,546,119207995
+Dataset CAUCAFall\CAUCAFall\Subject.5\Sit down,524,103416865
+Dataset CAUCAFall\CAUCAFall\Subject.5\Walk,456,95262273
+Dataset CAUCAFall\CAUCAFall\Subject.6\Fall backwards,516,83441899
+Dataset CAUCAFall\CAUCAFall\Subject.6\Fall forward,408,65359656
+Dataset CAUCAFall\CAUCAFall\Subject.6\Fall left,462,72225789
+Dataset CAUCAFall\CAUCAFall\Subject.6\Fall right,462,69134318
+Dataset CAUCAFall\CAUCAFall\Subject.6\Fall sitting,500,82230922
+Dataset CAUCAFall\CAUCAFall\Subject.6\Hop,328,49029304
+Dataset CAUCAFall\CAUCAFall\Subject.6\Kneel,382,59606212
+Dataset CAUCAFall\CAUCAFall\Subject.6\Pick up object,408,62362746
+Dataset CAUCAFall\CAUCAFall\Subject.6\Sit down,382,59008039
+Dataset CAUCAFall\CAUCAFall\Subject.6\Walk,535,83610961
+Dataset CAUCAFall\CAUCAFall\Subject.7\Fall backwards,508,105491776
+Dataset CAUCAFall\CAUCAFall\Subject.7\Fall forward,328,79432405
+Dataset CAUCAFall\CAUCAFall\Subject.7\Fall left,428,87872644
+Dataset CAUCAFall\CAUCAFall\Subject.7\Fall right,336,74860501
+Dataset CAUCAFall\CAUCAFall\Subject.7\Fall sitting,418,100943224
+Dataset CAUCAFall\CAUCAFall\Subject.7\Hop,400,81841346
+Dataset CAUCAFall\CAUCAFall\Subject.7\Kneel,408,87921415
+Dataset CAUCAFall\CAUCAFall\Subject.7\Pick up object,310,67523123
+Dataset CAUCAFall\CAUCAFall\Subject.7\Sit down,390,76524173
+Dataset CAUCAFall\CAUCAFall\Subject.7\Walk,390,91595890
+Dataset CAUCAFall\CAUCAFall\Subject.8\Fall backwards,428,61762518
+Dataset CAUCAFall\CAUCAFall\Subject.8\Fall forward,248,39172052
+Dataset CAUCAFall\CAUCAFall\Subject.8\Fall left,408,58018971
+Dataset CAUCAFall\CAUCAFall\Subject.8\Fall right,462,67012992
+Dataset CAUCAFall\CAUCAFall\Subject.8\Fall sitting,472,67213748
+Dataset CAUCAFall\CAUCAFall\Subject.8\Hop,336,45509351
+Dataset CAUCAFall\CAUCAFall\Subject.8\Kneel,516,73843672
+Dataset CAUCAFall\CAUCAFall\Subject.8\Pick up object,536,81180872
+Dataset CAUCAFall\CAUCAFall\Subject.8\Sit down,428,56771577
+Dataset CAUCAFall\CAUCAFall\Subject.8\Walk,436,61657167
+Dataset CAUCAFall\CAUCAFall\Subject.9\Fall backwards,508,102067173
+Dataset CAUCAFall\CAUCAFall\Subject.9\Fall forward,300,71422681
+Dataset CAUCAFall\CAUCAFall\Subject.9\Fall left,418,88680626
+Dataset CAUCAFall\CAUCAFall\Subject.9\Fall right,382,77402878
+Dataset CAUCAFall\CAUCAFall\Subject.9\Fall sitting,436,87615032
+Dataset CAUCAFall\CAUCAFall\Subject.9\Hop,428,83590572
+Dataset CAUCAFall\CAUCAFall\Subject.9\Kneel,436,86494810
+Dataset CAUCAFall\CAUCAFall\Subject.9\Pick up object,444,87915315
+Dataset CAUCAFall\CAUCAFall\Subject.9\Sit down,480,96082486
+Dataset CAUCAFall\CAUCAFall\Subject.9\Walk,472,103463397

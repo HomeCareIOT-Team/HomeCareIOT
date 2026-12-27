@@ -1,5 +1,19 @@
 # Recordable live experiment
 
+Laptop webcam testing is preview-only by default (Windows PowerShell, from HomeCareIOT):
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" experiments/recordable/session.py webcam
+```
+
+Use the project Python environment that already has the model dependencies. Webcam mode uses OpenCV camera index 0; add `--camera-index 1` for another device. Picamera2 is imported only in Pi live mode. Close other camera applications first. Click the preview and press Q to finish. The preview draws tracked boxes, confident COCO skeleton joints, RF scores and alert/warm-up/incomplete-pose status. With no associated detections it displays No tracked person. No alarm is played.
+
+The preview banner says PREVIEW ONLY - NOT RECORDING. This mode does not instantiate Recorder, save video/images/prediction logs, or retain a recording buffer. S does nothing. It uses transient frames and numerical tracking history for inference. Even an old command containing a session directory does not record unless --record is explicitly supplied. Earlier recordings are not deleted automatically. The application has no webcam streaming/upload feature.
+
+Only if recording is explicitly wanted, add a new session path and --record. That opt-in mode saves raw frames/video and frames.csv and enables S snapshots. Pi live/video modes retain their existing recording behavior. The rest of this document describes recording mode.
+
+The same processing function, model, thresholds and recorder are used. Webcam capture requests 640x480 at 8 FPS, but hardware may ignore that request; real monotonic timestamps are saved. There is no claim of measured webcam performance yet. Automated tests use a simulated camera. Webcam sessions under outputs/webcam_* are ignored by Git. Position the laptop securely with the whole person and floor visible. Results on the laptop do not establish Pi hardware performance.
+
 This is a separate experiment. Deployed scripts, models and thresholds are unchanged. No model was trained.
 
 The default deployed command uses the 10-feature RollingForest from fall_detection_output/fall_random_forest_live.npz at threshold 0.50. Adaptive changes tracking only. The experimental TemporalForest and its stillness check are selected only with --temporal-model. They are not part of the default classifier. This recording runner intentionally uses the default RollingForest. stillness is null, not false, in its logs.

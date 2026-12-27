@@ -1,0 +1,7 @@
+dataset,phase,Getup,INSUFFICIENT,Laydown,Leave,Sitdown
+GMDCSA24,fall,4,0,45,0,21
+GMDCSA24,fallen,1,12,53,0,3
+GMDCSA24,lie_down,0,0,10,0,1
+GMDCSA24,sit_down,2,0,0,3,17
+UP-Fall,fall,0,0,1,0,1
+UP-Fall,fallen,0,0,2,0,0

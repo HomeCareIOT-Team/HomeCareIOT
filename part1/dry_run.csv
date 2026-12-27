@@ -1,0 +1,12 @@
+validation,train_windows,train_clips,train_subjects,validation_windows,fit,mirroring
+CAUCAFall/1,7089,199,10,500,False,False
+CAUCAFall/10,7092,200,10,833,False,False
+CAUCAFall/3,7174,199,10,607,False,False
+CAUCAFall/4,7052,200,10,583,False,False
+CAUCAFall/5,7028,199,10,721,False,False
+CAUCAFall/7,7104,200,10,616,False,False
+CAUCAFall/8,7074,200,10,690,False,False
+GMDCSA24/1,6699,185,10,951,False,False
+GMDCSA24/2,5474,165,10,2682,False,False
+GMDCSA24/3,5943,169,10,2068,False,False
+GMDCSA24/4,6161,174,10,1705,False,False

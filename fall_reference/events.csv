@@ -1,0 +1,222 @@
+key,subject,category,dataset,tags,description,frames,hit,alarm,alerts,times,delay,scored
+FallBackwardsS1,CAUCAFall/1,standing_backward,CAUCAFall,,Fall backwards,1,1,1,2,"[2.65, 4.4]",0.72,31
+FallForwardS1,CAUCAFall/1,standing_forward,CAUCAFall,,Fall forward,1,1,1,1,[6.4],1.08,58
+FallLeftS1,CAUCAFall/1,standing_sideways,CAUCAFall,,Fall left,1,0,0,0,[],,6
+FallRightS1,CAUCAFall/1,standing_sideways,CAUCAFall,,Fall right,1,1,1,2,"[2.5, 3.15]",1.97,11
+FallSittingS1,CAUCAFall/1,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,0,0,0,[],,21
+HopS1,CAUCAFall/1,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,57
+KneelS1,CAUCAFall/1,ADL,CAUCAFall,kneeling,Kneel,1,0,0,0,[],,3
+PickupobjectS1,CAUCAFall/1,ADL,CAUCAFall,picking_up,Pick up object,1,0,0,0,[],,31
+SitDownS1,CAUCAFall/1,ADL,CAUCAFall,sit_down,Sit down,1,0,0,0,[],,59
+WalkS1,CAUCAFall/1,ADL,CAUCAFall,,Walk,1,0,0,0,[],,79
+FallBackwardsS10,CAUCAFall/10,standing_backward,CAUCAFall,,Fall backwards,1,1,1,6,"[2.65, 3.15, 5.4, 9.15, 11.5, 13.15]",0.74,88
+FallForwardS10,CAUCAFall/10,standing_forward,CAUCAFall,,Fall forward,1,0,0,0,[],,73
+FallLeftS10,CAUCAFall/10,standing_sideways,CAUCAFall,,Fall left,1,1,1,1,[2.15],1.18,68
+FallRightS10,CAUCAFall/10,standing_sideways,CAUCAFall,,Fall right,1,1,1,3,"[3.15, 3.9, 8.0]",0.8799999999999999,49
+FallSittingS10,CAUCAFall/10,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,1,1,6,"[3.0, 6.15, 6.75, 11.4, 12.75, 13.5]",1.15,99
+HopS10,CAUCAFall/10,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,83
+KneelS10,CAUCAFall/10,ADL,CAUCAFall,kneeling,Kneel,1,0,1,4,"[3.65, 4.9, 7.4, 8.0]",,84
+PickupobjectS10,CAUCAFall/10,ADL,CAUCAFall,picking_up,Pick up object,1,0,1,5,"[8.0, 8.4, 11.75, 13.0, 14.5]",,82
+SitDownS10,CAUCAFall/10,ADL,CAUCAFall,sit_down,Sit down,1,0,1,3,"[4.15, 4.75, 10.75]",,74
+WalkS10,CAUCAFall/10,ADL,CAUCAFall,,Walk,1,0,1,2,"[4.4, 5.5]",,64
+FallBackwardsS3,CAUCAFall/3,standing_backward,CAUCAFall,,Fall backwards,1,1,1,1,[3.0],0.7799999999999998,30
+FallForwardS3,CAUCAFall/3,standing_forward,CAUCAFall,,Fall forward,1,0,0,0,[],,14
+FallLeftS3,CAUCAFall/3,standing_sideways,CAUCAFall,,Fall left,1,0,0,0,[],,23
+FallRightS3,CAUCAFall/3,standing_sideways,CAUCAFall,,Fall right,1,1,1,2,"[2.9, 4.15]",1.14,25
+FallSittingS3,CAUCAFall/3,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,0,0,0,[],,42
+HopS3,CAUCAFall/3,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,49
+KneelS3,CAUCAFall/3,ADL,CAUCAFall,kneeling,Kneel,1,0,0,0,[],,58
+PickupobjectS3,CAUCAFall/3,ADL,CAUCAFall,picking_up,Pick up object,1,0,0,0,[],,28
+SitDownS3,CAUCAFall/3,ADL,CAUCAFall,sit_down,Sit down,1,0,0,0,[],,36
+WalkS3,CAUCAFall/3,ADL,CAUCAFall,,Walk,1,0,0,0,[],,51
+FallBackwardsS4,CAUCAFall/4,standing_backward,CAUCAFall,,Fall backwards,1,0,0,0,[],,13
+FallForwardS4,CAUCAFall/4,standing_forward,CAUCAFall,,Fall forward,1,0,0,0,[],,8
+FallLeftS4,CAUCAFall/4,standing_sideways,CAUCAFall,,Fall left,1,1,1,2,"[2.9, 4.25]",0.9199999999999999,43
+FallRightS4,CAUCAFall/4,standing_sideways,CAUCAFall,,Fall right,1,1,1,1,[2.15],0.97,44
+FallSittingS4,CAUCAFall/4,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,0,0,0,[],,63
+HopS4,CAUCAFall/4,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,42
+KneelS4,CAUCAFall/4,ADL,CAUCAFall,kneeling,Kneel,1,0,0,0,[],,73
+PickupobjectS4,CAUCAFall/4,ADL,CAUCAFall,picking_up,Pick up object,1,0,0,0,[],,56
+SitDownS4,CAUCAFall/4,ADL,CAUCAFall,sit_down,Sit down,1,0,1,2,"[8.0, 8.5]",,64
+WalkS4,CAUCAFall/4,ADL,CAUCAFall,,Walk,1,0,0,0,[],,80
+FallBackwardsS5,CAUCAFall/5,standing_backward,CAUCAFall,,Fall backwards,1,1,1,1,[3.15],2.4,62
+FallForwardS5,CAUCAFall/5,standing_forward,CAUCAFall,,Fall forward,1,1,1,1,[2.5],0.56,15
+FallLeftS5,CAUCAFall/5,standing_sideways,CAUCAFall,,Fall left,1,0,0,0,[],,63
+FallRightS5,CAUCAFall/5,standing_sideways,CAUCAFall,,Fall right,1,1,1,3,"[3.4, 4.4, 5.5]",0.6000000000000001,47
+FallSittingS5,CAUCAFall/5,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,1,1,1,[2.9],1.02,71
+HopS5,CAUCAFall/5,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,33
+KneelS5,CAUCAFall/5,ADL,CAUCAFall,kneeling,Kneel,1,0,0,0,[],,66
+PickupobjectS5,CAUCAFall/5,ADL,CAUCAFall,picking_up,Pick up object,1,0,0,0,[],,92
+SitDownS5,CAUCAFall/5,ADL,CAUCAFall,sit_down,Sit down,1,0,0,0,[],,86
+WalkS5,CAUCAFall/5,ADL,CAUCAFall,,Walk,1,0,0,0,[],,75
+FallBackwardsS7,CAUCAFall/7,standing_backward,CAUCAFall,,Fall backwards,1,1,1,1,[4.15],1.0600000000000005,81
+FallForwardS7,CAUCAFall/7,standing_forward,CAUCAFall,,Fall forward,1,0,0,0,[],,46
+FallLeftS7,CAUCAFall/7,standing_sideways,CAUCAFall,,Fall left,1,0,0,0,[],,63
+FallRightS7,CAUCAFall/7,standing_sideways,CAUCAFall,,Fall right,1,1,1,1,[2.4],1.3699999999999999,46
+FallSittingS7,CAUCAFall/7,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,1,1,1,[3.5],2.42,67
+HopS7,CAUCAFall/7,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,63
+KneelS7,CAUCAFall/7,ADL,CAUCAFall,kneeling,Kneel,1,0,0,0,[],,48
+PickupobjectS7,CAUCAFall/7,ADL,CAUCAFall,picking_up,Pick up object,1,0,0,0,[],,45
+SitDownS7,CAUCAFall/7,ADL,CAUCAFall,sit_down,Sit down,1,0,0,0,[],,60
+WalkS7,CAUCAFall/7,ADL,CAUCAFall,,Walk,1,0,0,0,[],,61
+FallBackwardsS8,CAUCAFall/8,standing_backward,CAUCAFall,,Fall backwards,1,1,1,4,"[3.25, 6.4, 7.4, 7.75]",1.52,54
+FallForwardS8,CAUCAFall/8,standing_forward,CAUCAFall,,Fall forward,1,0,0,0,[],,0
+FallLeftS8,CAUCAFall/8,standing_sideways,CAUCAFall,,Fall left,1,0,0,0,[],,57
+FallRightS8,CAUCAFall/8,standing_sideways,CAUCAFall,,Fall right,1,1,1,1,[2.5],0.9199999999999999,26
+FallSittingS8,CAUCAFall/8,from_sitting_unspecified,CAUCAFall,,Fall sitting,1,1,1,1,[3.65],1.4,78
+HopS8,CAUCAFall/8,ADL,CAUCAFall,hopping,Hop,1,0,0,0,[],,51
+KneelS8,CAUCAFall/8,ADL,CAUCAFall,kneeling,Kneel,1,0,1,2,"[2.25, 4.0]",,75
+PickupobjectS8,CAUCAFall/8,ADL,CAUCAFall,picking_up,Pick up object,1,0,1,1,[3.0],,32
+SitDownS8,CAUCAFall/8,ADL,CAUCAFall,sit_down,Sit down,1,0,0,0,[],,69
+WalkS8,CAUCAFall/8,ADL,CAUCAFall,,Walk,1,0,0,0,[],,71
+FALL_02,GMDCSA24/1,from_sitting_chair,GMDCSA24,, Falling from sitting on the chair to the ground. Left side Fall. Full body not visible,1,1,1,1,[2.2722333333333333],1.1322333333333334,7
+FALL_05,GMDCSA24/1,standing_sideways,GMDCSA24,, Walking to falling. Right side fall,1,1,1,1,[2.416033333333333],0.656033333333333,31
+FALL_06,GMDCSA24/1,standing_sideways,GMDCSA24,, Walking to falling. Right side fall,1,1,1,1,[2.640133333333334],0.4001333333333337,28
+FALL_07,GMDCSA24/1,standing_sideways,GMDCSA24,, Walking to falling. Right side fall,1,1,1,1,[2.1442],1.1442,25
+FALL_08,GMDCSA24/1,other/unknown,GMDCSA24,, Walking to falling. Left side fall,1,1,1,2,"[2.144, 3.3761333333333337]",1.3840000000000001,10
+FALL_09,GMDCSA24/1,standing_forward,GMDCSA24,, Standing position to falling. Forward Fall. Full body (head) not visible,1,0,0,0,[],,5
+FALL_10,GMDCSA24/1,standing_forward,GMDCSA24,, Standing position to falling. Forward Fall. Full body (right eye) not visible,1,1,1,1,[2.144033333333333],1.4240333333333328,5
+FALL_11,GMDCSA24/1,standing_backward,GMDCSA24,, Standing position to falling,1,1,1,1,[2.144066666666667],1.6240666666666668,33
+FALL_12,GMDCSA24/1,standing_backward,GMDCSA24,, Standing position to falling. Backward Fall,1,1,1,1,[2.640166666666667],0.9801666666666671,39
+FALL_13,GMDCSA24/1,standing_backward,GMDCSA24,, Standing position to falling. Backward fall. Full body (head) is not visible,1,1,1,1,[2.143933333333333],2.143933333333333,19
+FALL_14,GMDCSA24/1,standing_backward,GMDCSA24,, Standing position to falling. Backward fall. Full body (both ankles) is not visible,1,1,1,2,"[2.144033333333333, 3.2801]",2.130033333333333,30
+ADL1_01,GMDCSA24/1,ADL,GMDCSA24,sleeping,Sitting on the bed to sleeping right side on the bed. Face towards camera,1,0,0,0,[],,50
+ADL1_02,GMDCSA24/1,ADL,GMDCSA24,sleeping,Sitting on the bed to sleeping left side on the bed. Face towards the camera,1,0,0,0,[],,38
+ADL1_03,GMDCSA24/1,ADL,GMDCSA24,sleeping,Sitting on the bed to sleeping left side on the bed. Face towards the ceiling,1,0,1,1,[3.280066666666667],,38
+ADL1_04,GMDCSA24/1,ADL,GMDCSA24,sleeping,From sleeping left side on the bed (Face towards the ceiling) to sitting on the bed,1,0,0,0,[],,31
+ADL1_05,GMDCSA24/1,ADL,GMDCSA24,,Coming to the bed and reading book in the sitting position. Front view of the subject. One leg folded,1,0,0,0,[],,69
+ADL1_06,GMDCSA24/1,ADL,GMDCSA24,,Sitting on the bed (front view) to reading the book while supporting towards the wall. Side view,1,0,0,0,[],,82
+ADL1_07,GMDCSA24/1,ADL,GMDCSA24,,Reading book while sitting on the chair; Front view;Leg straight,1,0,0,0,[],,45
+ADL1_08,GMDCSA24/1,ADL,GMDCSA24,,Walking in the room,1,0,0,0,[],,35
+ADL1_09,GMDCSA24/1,ADL,GMDCSA24,,Reading book while walking in the room,1,0,0,0,[],,24
+ADL1_10,GMDCSA24/1,ADL,GMDCSA24,,Reading book while walking in the room,1,0,0,0,[],,16
+ADL1_11,GMDCSA24/1,ADL,GMDCSA24,,Walking to sitting on the chair and then reading book,1,0,0,0,[],,59
+ADL1_12,GMDCSA24/1,ADL,GMDCSA24,,Reading book while sitting on the chair to stand up and keeping the book on the chair and going out of the room,1,0,0,0,[],,43
+ADL1_13,GMDCSA24/1,ADL,GMDCSA24,,Walking to sitting on the chair (side view),1,0,0,0,[],,35
+ADL1_14,GMDCSA24/1,ADL,GMDCSA24,,Sitting on the chair (side view) to walking,1,0,0,0,[],,31
+ADL1_15,GMDCSA24/1,ADL,GMDCSA24,picking_up,Walking to picking a mobile phone from the ground and then sitting on the chair,1,0,0,0,[],,42
+ADL1_16,GMDCSA24/1,ADL,GMDCSA24,picking_up,Picking the mobile phone from the ground while sitting on the chair,1,0,0,0,[],,12
+FALL_17,GMDCSA24/2,standing_sideways,GMDCSA24,,Right side fall on the ground,1,1,1,2,"[2.4003, 3.776433333333333]",1.8203,31
+FALL_18,GMDCSA24/2,standing_sideways,GMDCSA24,,Right side fall on the ground after walking,1,1,1,2,"[3.5199333333333334, 4.896]",0.9199333333333333,37
+FALL_20,GMDCSA24/2,standing_backward,GMDCSA24,,Seeing outside the window then backward fall,1,1,1,1,[4.144399999999999],1.2643999999999993,65
+FALL_21,GMDCSA24/2,standing_sideways,GMDCSA24,,Left side fall (face hidden by hand),1,1,1,1,[2.1442],1.3642,20
+FALL_22,GMDCSA24/2,standing_backward,GMDCSA24,,Walking while seeing the mobile phone then fall backward (left hand not fully in the frame),1,1,1,1,[3.3919333333333337],1.4919333333333338,36
+FALL_23,GMDCSA24/2,standing_forward,GMDCSA24,,Falling (forward) after trying to pick the bottle from the ground,1,1,1,1,[2.512166666666667],0.7321666666666669,19
+FALL_24,GMDCSA24/2,other/unknown,GMDCSA24,,Reading a newspaper in the sitting position on the ground then falling backward,1,1,1,1,[3.520166666666667],0.9001666666666668,33
+FALL_25,GMDCSA24/2,standing_backward,GMDCSA24,,Falling backward after walking,1,1,1,2,"[2.384266666666667, 4.896233333333334]",0.7842666666666669,19
+FALL_27,GMDCSA24/2,other/unknown,GMDCSA24,,Falling from bed to ground,1,1,1,2,"[7.8083, 8.144133333333334]",2.5483000000000002,65
+FALL_28,GMDCSA24/2,standing_backward,GMDCSA24,,Drinking water from the water bottle then falling backwards,1,1,1,3,"[7.680266666666667, 9.1522, 11.168]",1.320266666666667,62
+FALL_29,GMDCSA24/2,standing_backward,GMDCSA24,,Falling backward (side view),1,1,1,1,[3.68],1.9000000000000001,40
+FALL_30,GMDCSA24/2,standing_backward,GMDCSA24,,Falling backward on the bed,1,0,0,0,[],,62
+FALL_32,GMDCSA24/2,standing_forward,GMDCSA24,,Walking then falling forward,1,1,1,1,[2.1442333333333337],1.7042333333333337,16
+FALL_33,GMDCSA24/2,standing_forward,GMDCSA24,,Walking then falling forward,1,1,1,1,[3.2804],1.1324,36
+FALL_34,GMDCSA24/2,standing_forward,GMDCSA24,,Picking a water bottle from the ground and drinking water from it then falling forward on the ground,1,1,1,1,[10.752366666666669],1.292366666666668,77
+FALL_35,GMDCSA24/2,standing_forward,GMDCSA24,,Eating in standing position then falling forward,1,1,1,1,[8.7521],1.1521000000000008,108
+FALL_36,GMDCSA24/2,standing_forward,GMDCSA24,,Eating in standing position then falling forward,1,1,1,1,[8.640233333333335],1.6802333333333346,76
+FALL_37,GMDCSA24/2,standing_sideways,GMDCSA24,,Standing then falling sideways,1,1,1,1,[6.880166666666667],0.6801666666666666,60
+FALL_38,GMDCSA24/2,standing_forward,GMDCSA24,,Walking then falling forward,1,1,1,1,[2.1445000000000003],1.2445000000000004,26
+FALL_39,GMDCSA24/2,standing_sideways,GMDCSA24,,Standing then falling sideways,1,1,1,1,[4.400166666666667],1.1201666666666674,45
+FALL_40,GMDCSA24/2,standing_sideways,GMDCSA24,,Standing from the bed and then falling sideways on the ground,1,1,1,2,"[4.512333333333333, 4.880433333333333]",1.2123333333333335,40
+FALL_41,GMDCSA24/2,standing_backward,GMDCSA24,,Standing then falling backward on the ground,1,1,1,1,[3.6483],1.1282999999999999,43
+ADL2_01,GMDCSA24/2,ADL,GMDCSA24,,Talking on the mobile phone while sitting on the bed and walking,1,0,0,0,[],,75
+ADL2_02,GMDCSA24/2,ADL,GMDCSA24,picking_up,Picking up a water bottle from the ground and drinking while sitting on the bed,1,0,0,0,[],,79
+ADL2_03,GMDCSA24/2,ADL,GMDCSA24,sleeping,Walking; removing dust from the bed using a pillow; and sleeping on the bed,1,0,0,0,[],,80
+ADL2_04,GMDCSA24/2,ADL,GMDCSA24,bending,Yoga: Standing forward bend (Uttanasana),1,0,0,0,[],,47
+ADL2_05,GMDCSA24/2,ADL,GMDCSA24,,Throwing a book on the bed; standing up from the ground; walking; and opening the curtain,1,0,0,0,[],,71
+ADL2_06,GMDCSA24/2,ADL,GMDCSA24,picking_up,Picking up the mobile phone from the ground; placing it on the bed; and sitting on the bed,1,0,0,0,[],,70
+ADL2_07,GMDCSA24/2,ADL,GMDCSA24,,Exercising (Moving both hands up and down),1,0,0,0,[],,88
+ADL2_08,GMDCSA24/2,ADL,GMDCSA24,,Exercising (Stretching thigh and trying to touch the ground:Pyramid Pose),1,0,1,1,[7.136066666666667],,94
+ADL2_09,GMDCSA24/2,ADL,GMDCSA24,,Standing up from a sitting position on the bed and then sitting on the ground,1,0,1,1,[4.384166666666667],,72
+ADL2_10,GMDCSA24/2,ADL,GMDCSA24,,Standing up from the ground and closing the curtain,1,0,0,0,[],,45
+ADL2_11,GMDCSA24/2,ADL,GMDCSA24,,Removing the shirt and hanging it on the hanger,1,0,0,0,[],,64
+ADL2_12,GMDCSA24/2,ADL,GMDCSA24,sleeping,Going to bed and sleeping (belly facing downwards),1,0,0,0,[],,45
+ADL2_13,GMDCSA24/2,ADL,GMDCSA24,,Sitting on the ground and reading a book,1,0,1,1,[2.144],,23
+ADL2_14,GMDCSA24/2,ADL,GMDCSA24,,Walking and reading something while sitting on the bed,1,0,0,0,[],,70
+ADL2_15,GMDCSA24/2,ADL,GMDCSA24,,Reading a newspaper while sitting on the bed and placing a pillow on the lap,1,0,0,0,[],,71
+ADL2_16,GMDCSA24/2,ADL,GMDCSA24,sleeping,Reading a newspaper; throwing the newspaper; and sleeping,1,0,0,0,[],,68
+ADL2_17,GMDCSA24/2,ADL,GMDCSA24,,Standing up from bed; walking; and checking the dress on the hanger,1,0,0,0,[],,78
+ADL2_18,GMDCSA24/2,ADL,GMDCSA24,,Walking; opening the window; and looking outside,1,0,0,0,[],,78
+ADL2_19,GMDCSA24/2,ADL,GMDCSA24,,Sitting on the ground and writing in a notebook,1,0,0,0,[],,60
+ADL2_20,GMDCSA24/2,ADL,GMDCSA24,picking_up,Standing up; picking up a water bottle; and drinking water while sitting on the ground,1,0,1,1,[4.144133333333333],,61
+ADL2_21,GMDCSA24/2,ADL,GMDCSA24,picking_up,Picking up a pen from the ground and walking,1,0,0,0,[],,68
+ADL2_22,GMDCSA24/2,ADL,GMDCSA24,push_ups,Exercising (Push-up) and sitting,1,0,1,2,"[2.8801333333333337, 6.288333333333334]",,60
+ADL2_23,GMDCSA24/2,ADL,GMDCSA24,,Eating biscuits while sitting on the bed with legs folded,1,0,0,0,[],,42
+FALL_42,GMDCSA24/3,other/unknown,GMDCSA24,,falling forward,1,1,1,1,[2.1441],2.1441,15
+FALL_43,GMDCSA24/3,standing_forward,GMDCSA24,,Falling on the bed (forward),1,1,1,1,[3.8883],1.2883,36
+FALL_44,GMDCSA24/3,standing_backward,GMDCSA24,,Falling backward on the floor,1,1,1,1,[2.1441],0.8030999999999999,27
+FALL_45,GMDCSA24/3,standing_backward,GMDCSA24,,Walking and then falling backward on the floor,1,1,1,2,"[2.1444, 2.8801666666666668]",0.9444000000000001,25
+FALL_46,GMDCSA24/3,standing_backward,GMDCSA24,,Falling slowly from standing position to the floor,1,1,1,1,[3.7761333333333336],0.5761333333333334,65
+FALL_47,GMDCSA24/3,other/unknown,GMDCSA24,,Falling (backward) on the floor from the sitting position,1,1,1,1,[2.5121333333333333],2.5121333333333333,28
+FALL_48,GMDCSA24/3,standing_backward,GMDCSA24,,Falling on the floor from the standing position,1,1,1,3,"[2.1444, 2.5281333333333333, 4.256233333333333]",1.1444,55
+FALL_49,GMDCSA24/3,standing_sideways,GMDCSA24,,Falling on the right side onto the floor from a standing position,1,1,1,1,[2.384033333333333],2.384033333333333,34
+FALL_50,GMDCSA24/3,other/unknown,GMDCSA24,,Reading the book while sitting on the ground; then falling backward,1,0,0,0,[],,31
+FALL_51,GMDCSA24/3,other/unknown,GMDCSA24,,Falling forward on the bed,1,1,1,1,[2.512466666666666],0.8124666666666662,19
+FALL_52,GMDCSA24/3,standing_forward,GMDCSA24,,Eating in standing position then falling forward,1,1,1,1,[5.6321666666666665],0.9321666666666664,56
+FALL_53,GMDCSA24/3,other/unknown,GMDCSA24,,Falling backward from the bed,1,1,1,1,[2.400266666666667],0.747266666666667,18
+FALL_54,GMDCSA24/3,other/unknown,GMDCSA24,,Writing something in a notebook while sitting position on the floor; then falling backward,1,1,1,1,[2.1441666666666666],0.9701666666666666,17
+FALL_55,GMDCSA24/3,standing_backward,GMDCSA24,,Falling backward on the floor while removing the shirt and trying to hang it on the hangar,1,1,1,1,[8.7522],0.6522000000000006,77
+FALL_56,GMDCSA24/3,standing_backward,GMDCSA24,,Trying to drink water from the water bottle and then falling on the floor,1,1,1,1,[2.400466666666667],0.5004666666666671,9
+FALL_57,GMDCSA24/3,standing_sideways,GMDCSA24,,Walking and then falling left side on the floor,1,1,1,1,[2.2720333333333333],0.5720333333333334,26
+FALL_58,GMDCSA24/3,other/unknown,GMDCSA24,, Reading newspaper then falling Backward on the bed,1,0,0,0,[],,36
+FALL_59,GMDCSA24/3,from_bed,GMDCSA24,,Sitting on the bed; then falling on the floor,1,1,1,1,[6.896066666666667],2.8260666666666667,63
+FALL_60,GMDCSA24/3,standing_backward,GMDCSA24,,Falling on the floor from the standing position,1,1,1,2,"[2.2721333333333336, 3.8083]",0.27213333333333356,25
+FALL_61,GMDCSA24/3,standing_forward,GMDCSA24,,Walking then falling forward on the floor,1,1,1,4,"[2.672266666666667, 3.408066666666667, 3.9362333333333335, 4.544233333333334]",0.37226666666666697,29
+FALL_62,GMDCSA24/3,standing_sideways,GMDCSA24,,Drinking in standing position then falling sideways,1,1,1,2,"[5.632033333333333, 6.256066666666667]",0.541033333333333,58
+ADL3_01,GMDCSA24/3,ADL,GMDCSA24,,Writing something in the notebook while sitting on the bed,1,0,0,0,[],,54
+ADL3_02,GMDCSA24/3,ADL,GMDCSA24,,Exercise (Hand up & down),1,0,0,0,[],,57
+ADL3_03,GMDCSA24/3,ADL,GMDCSA24,sleeping,Getting up from the sleeping position from the bed; Putting a mask on the face; then walking,1,0,0,0,[],,64
+ADL3_04,GMDCSA24/3,ADL,GMDCSA24,picking_up,Picking a book from the floor and putting it on the bed; sitting on the bed,1,0,0,0,[],,65
+ADL3_05,GMDCSA24/3,ADL,GMDCSA24,bending,Exercising (hand down & up with body bending),1,0,0,0,[],,25
+ADL3_06,GMDCSA24/3,ADL,GMDCSA24,,Exercising then sitting down on the floor,1,0,1,2,"[4.656133333333334, 5.5202]",,56
+ADL3_07,GMDCSA24/3,ADL,GMDCSA24,,Exercising (sitting and standing),1,0,0,0,[],,11
+ADL3_08,GMDCSA24/3,ADL,GMDCSA24,sleeping,Sitting to sleeping on the floor,1,0,1,1,[2.1443000000000003],,18
+ADL3_09,GMDCSA24/3,ADL,GMDCSA24,sleeping,Sleeping on the floor to sitting and then standing,1,0,0,0,[],,46
+ADL3_10,GMDCSA24/3,ADL,GMDCSA24,,Opening the window curtain and the window,1,0,0,0,[],,84
+ADL3_11,GMDCSA24/3,ADL,GMDCSA24,,Closing the window curtain and the window,1,0,0,0,[],,81
+ADL3_12,GMDCSA24/3,ADL,GMDCSA24,,Changing pages of a book while sitting on the bed; standing,1,0,0,0,[],,70
+ADL3_13,GMDCSA24/3,ADL,GMDCSA24,,Sitting on the floor,1,0,1,1,[2.1281],,53
+ADL3_14,GMDCSA24/3,ADL,GMDCSA24,,Sitting on the floor & drinking water from the water bottle,1,0,0,0,[],,55
+ADL3_15,GMDCSA24/3,ADL,GMDCSA24,,Reading newspaper while sitting on the floor,1,0,0,0,[],,46
+ADL3_16,GMDCSA24/3,ADL,GMDCSA24,,Eating while sitting on the ground,1,0,0,0,[],,66
+ADL3_17,GMDCSA24/3,ADL,GMDCSA24,,Drinking water from a water bottle while sitting on the bed Putting the water bottle on the bed,1,0,0,0,[],,81
+ADL3_18,GMDCSA24/3,ADL,GMDCSA24,,Walking; sitting on the bed and eating biscuits,1,0,0,0,[],,73
+ADL3_19,GMDCSA24/3,ADL,GMDCSA24,picking_up,Picking the pen from the floor and putting it on the bed,1,0,0,0,[],,36
+ADL3_20,GMDCSA24/3,ADL,GMDCSA24,,Talking on the phone while sitting on the bed,1,0,0,0,[],,59
+ADL3_21,GMDCSA24/3,ADL,GMDCSA24,,Drinking while sitting on the bed,1,0,0,0,[],,66
+ADL3_22,GMDCSA24/3,ADL,GMDCSA24,,Writing while sitting on the bed,1,0,0,0,[],,60
+FALL_63,GMDCSA24/4,from_elevated_standing,GMDCSA24,,Standing on the bed to falling (LS) on the bed,1,1,1,1,[2.1441666666666666],1.0041666666666667,6
+FALL_64,GMDCSA24/4,from_bed,GMDCSA24,,Falling (LS) from the bed to the floor,1,1,1,1,[2.5121333333333333],1.0721333333333334,8
+FALL_65,GMDCSA24/4,standing_forward,GMDCSA24,,Walking then falling (forward) view 1,1,1,1,1,[2.2879666666666667],0.6479666666666668,37
+FALL_66,GMDCSA24/4,standing_forward,GMDCSA24,,Walking then falling (forward) view 2,1,1,1,1,[2.1442666666666668],1.1042666666666667,22
+FALL_67,GMDCSA24/4,from_bed,GMDCSA24,,Falling (RS) on the bed from sitting on the bed,1,1,1,1,[3.152066666666667],1.2320666666666669,44
+FALL_68,GMDCSA24/4,from_bed,GMDCSA24,,Falling (LS) on the bed from sitting on the bed then falling (RS) to the floor,1,1,1,1,[3.888266666666667],3.228266666666667,32
+FALL_69,GMDCSA24/4,standing_sideways,GMDCSA24,,Walking then falling (LS) on the floor,1,1,1,1,[2.7519666666666667],0.6919666666666666,35
+FALL_70,GMDCSA24/4,from_bed,GMDCSA24,,Falling backward on the bed from sitting on the bed,1,1,1,1,[2.7682],1.2082000000000002,34
+FALL_71,GMDCSA24/4,from_bed,GMDCSA24,,Falling backward on the bed from sitting on the bed,1,0,0,0,[],,33
+FALL_72,GMDCSA24/4,from_sitting_chair,GMDCSA24,,Reading a book while sitting on the chair then falling (FW) on the ground,1,0,0,0,[],,7
+FALL_73,GMDCSA24/4,standing_forward,GMDCSA24,,Walking then falling (FW: only waist to toe is visible after falling),1,1,1,1,[2.1442],1.1442,21
+FALL_74,GMDCSA24/4,from_bed,GMDCSA24,,Falling (FW)to the floor from sitting on the bed,1,1,1,1,[2.1442666666666668],1.2242666666666668,21
+FALL_75,GMDCSA24/4,from_bed,GMDCSA24,,Falling (sideways) on the bed from sitting on the bed,1,0,0,0,[],,24
+FALL_76,GMDCSA24/4,from_bed,GMDCSA24,,Falling (RS) on the bed from sitting on the bed then falling (LS) to the floor,1,1,1,2,"[2.1443000000000003, 3.8881666666666663]",2.1443000000000003,14
+FALL_78,GMDCSA24/4,standing_forward,GMDCSA24,,Walking then falling (FW) on the floor,1,1,1,1,[3.888],0.9079999999999999,41
+FALL_79,GMDCSA24/4,from_bed,GMDCSA24,,Falling (LS) on the bed from sitting on the bed,1,1,1,1,[3.7599333333333336],1.6199333333333334,40
+ADL4_01,GMDCSA24/4,ADL,GMDCSA24,,Wiping the face with a handkerchief while sitting on the bed; cleaning the goggles and putting them on,1,0,0,0,[],,83
+ADL4_02,GMDCSA24/4,ADL,GMDCSA24,,Talking on the mobile phone while walking,1,0,0,0,[],,69
+ADL4_03,GMDCSA24/4,ADL,GMDCSA24,,Reading a book while sitting on the bed,1,0,0,0,[],,56
+ADL4_04,GMDCSA24/4,ADL,GMDCSA24,,Using a laptop while sitting on the bed,1,0,0,0,[],,88
+ADL4_05,GMDCSA24/4,ADL,GMDCSA24,push_ups,Doing exercise (push-up); view 1,1,0,1,2,"[4.256166666666667, 5.7602]",,43
+ADL4_06,GMDCSA24/4,ADL,GMDCSA24,push_ups,Doing exercise (push-up); view 2,1,0,1,3,"[2.144066666666667, 2.752133333333333, 3.631966666666667]",,37
+ADL4_07,GMDCSA24/4,ADL,GMDCSA24,push_ups,Doing exercise (push-up); view 3,1,0,0,0,[],,10
+ADL4_08,GMDCSA24/4,ADL,GMDCSA24,sleeping,Sleeping to sitting; putting on the goggles and drinking water,1,0,0,0,[],,83
+ADL4_09,GMDCSA24/4,ADL,GMDCSA24,,Reading a book and checking the mobile phone while sitting on the bed,1,0,0,0,[],,81
+ADL4_10,GMDCSA24/4,ADL,GMDCSA24,sleeping,Walking then sleeping on the bed after removing the goggles,1,0,0,0,[],,34
+ADL4_11,GMDCSA24/4,ADL,GMDCSA24,,Copying content from a book into a notebook while sitting on the floor,1,0,0,0,[],,70
+ADL4_12,GMDCSA24/4,ADL,GMDCSA24,,Stopping copying from a book and drinking water while sitting on the floor,1,0,0,0,[],,53
+ADL4_13,GMDCSA24/4,ADL,GMDCSA24,,Writing while sitting on the chair,1,0,0,0,[],,28
+ADL4_14,GMDCSA24/4,ADL,GMDCSA24,picking_up,Sitting in the chair to standing on the floor; then picking up the water bottle and drinking water from it,1,0,0,0,[],,51
+ADL4_15,GMDCSA24/4,ADL,GMDCSA24,sleeping,Sitting to sleeping on the bed,1,0,0,0,[],,13
+ADL4_16,GMDCSA24/4,ADL,GMDCSA24,sleeping,Sitting on the bed; removing the goggles; then sleeping,1,0,0,0,[],,41
+ADL4_17,GMDCSA24/4,ADL,GMDCSA24,picking_up,Picking up the book from the floor and putting it on the bed,1,0,0,0,[],,34
+ADL4_18,GMDCSA24/4,ADL,GMDCSA24,,Wiping the face with a handkerchief; putting on the goggles; then reading a book,1,0,0,0,[],,97
+ADL4_19,GMDCSA24/4,ADL,GMDCSA24,picking_up,Walking; then picking up the biscuit jar and eating biscuits from it after sitting on the bed,1,0,0,0,[],,63
+ADL4_20,GMDCSA24/4,ADL,GMDCSA24,picking_up,Eating biscuits then picking up the water bottle from the floor and drinking the water from it after sitting on the bed; keeping the bottle on the floor,1,0,0,0,[],,124
