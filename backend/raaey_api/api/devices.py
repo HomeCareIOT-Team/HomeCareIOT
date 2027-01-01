@@ -58,7 +58,9 @@ async def link(
 ) -> Linked:
     """Trade a link code for this device's own key.
 
-    The key is shown only here, so the device must keep it safe.
+    The key is shown only here, so the device must keep it safe. The device
+    counts as connected once it uses the key, not before: this answer can get
+    lost on the way.
     """
     await limiter.hit("link", address, limit=10, period=timedelta(minutes=15))
     # A second limit for everyone together stops guessing from many addresses.
@@ -96,7 +98,6 @@ async def link(
         name=body.name,
         room=body.room,
         key_hash=hash_token(key),
-        last_seen_at=now,
     )
     db.add(device)
     await db.flush()

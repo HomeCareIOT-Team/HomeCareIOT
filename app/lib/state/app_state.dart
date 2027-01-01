@@ -460,9 +460,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleLanguage() =>
-      setLocale(isArabic ? const Locale('en') : const Locale('ar'));
-
   void setMode(AppMode mode) {
     if (mode == _mode) return;
     _mode = mode;
@@ -771,15 +768,61 @@ class AppState extends ChangeNotifier {
 }
 
 /// Makes [AppState] available to the widget tree.
-class AppScope extends InheritedNotifier<AppState> {
-  const AppScope({super.key, required AppState state, required super.child})
-      : super(notifier: state);
+class AppScope extends InheritedNotifier<Listenable> {
+  const AppScope({super.key, required this.state, Listenable? changes, required super.child})
+      : super(notifier: changes ?? state);
+
+  final AppState state;
 
   /// Reads the state and rebuilds the caller when it changes.
   static AppState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.state;
 
   /// Reads the state without listening (for event handlers).
   static AppState read(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+      context.getInheritedWidgetOfExactType<AppScope>()!.state;
+}
+
+/// Lets a page that stays built while hidden skip every change until it is
+/// shown again. Otherwise each tap would rebuild all the pages, not just the
+/// one being looked at.
+class PageScope extends StatefulWidget {
+  const PageScope({super.key, required this.isShown, required this.child});
+
+  final bool Function(AppState state) isShown;
+  final Widget child;
+
+  @override
+  State<PageScope> createState() => _PageScopeState();
+}
+
+class _PageScopeState extends State<PageScope> {
+  late final AppState _state = AppScope.read(context);
+  final _changes = _PageChanges();
+
+  @override
+  void initState() {
+    super.initState();
+    _state.addListener(_onChange);
+  }
+
+  /// Opening a page is itself a change, so it always catches up when shown.
+  void _onChange() {
+    if (widget.isShown(_state)) _changes.ping();
+  }
+
+  @override
+  void dispose() {
+    _state.removeListener(_onChange);
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AppScope(state: _state, changes: _changes, child: widget.child);
+}
+
+class _PageChanges extends ChangeNotifier {
+  void ping() => notifyListeners();
 }

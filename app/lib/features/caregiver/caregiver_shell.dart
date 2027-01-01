@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -19,17 +21,103 @@ import 'routine_screen.dart';
 import 'settings_screen.dart';
 
 /// The caregiver app: current screen, soft top wash and floating nav bar.
-class CaregiverShell extends StatelessWidget {
+class CaregiverShell extends StatefulWidget {
   const CaregiverShell({super.key});
 
-  /// The bottom-navigation tabs. They stay built while hidden, so switching
-  /// tabs is instant and each keeps its scroll position.
-  static const _tabs = [
+  @override
+  State<CaregiverShell> createState() => _CaregiverShellState();
+}
+
+class _CaregiverShellState extends State<CaregiverShell> {
+  /// Once built, a page stays built while hidden, so opening it is instant.
+  /// The camera comes early: it takes the longest to draw the first time.
+  static const _pages = [
+    CareScreen.home,
+    CareScreen.live,
+    CareScreen.activity,
+    CareScreen.devices,
+    CareScreen.alerts,
+    CareScreen.settings,
+    CareScreen.routine,
+  ];
+  static const _tabs = {
     CareScreen.home,
     CareScreen.activity,
     CareScreen.alerts,
-    CareScreen.devices
-  ];
+    CareScreen.devices,
+  };
+
+  late final AppState _state = AppScope.read(context);
+  late CareScreen _shown = _state.screen;
+  final _scroll = {for (final page in _pages) page: ScrollController()};
+  late final _visits = {_shown: 1};
+  late final _built = {_shown};
+  Timer? _buildAhead;
+
+  /// The page being drawn invisibly for one frame. The first time something is
+  /// drawn is by far the slowest, most of all for the camera page.
+  CareScreen? _warming;
+
+  @override
+  void initState() {
+    super.initState();
+    _state.addListener(_onChange);
+    _buildNext(after: const Duration(milliseconds: 300));
+  }
+
+  /// Gets the other pages ready one by one while nothing else is happening,
+  /// so the first time each is opened is as quick as the next.
+  void _buildNext({Duration after = const Duration(milliseconds: 120)}) {
+    final next = _pages.where((page) => !_built.contains(page)).firstOrNull;
+    if (next == null) return;
+    _buildAhead = Timer(after, () {
+      setState(() {
+        _built.add(next);
+        _warming = next;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => _warming = null);
+        _buildNext();
+      });
+    });
+  }
+
+  void _onChange() {
+    final screen = _state.screen;
+    if (screen == _shown) return;
+    final goingBack = screen == CareScreen.home && !_tabs.contains(_shown);
+    _shown = screen;
+    _visits[screen] = (_visits[screen] ?? 0) + 1;
+    _built.add(screen);
+    // Going back keeps the place; anything else starts at the top.
+    if (!goingBack) _toTop(screen);
+  }
+
+  void _toTop(CareScreen screen) {
+    final scroll = _scroll[screen]!;
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void _openTab(CareScreen tab) {
+    final scroll = _scroll[tab]!;
+    if (tab == _state.screen && scroll.hasClients) {
+      scroll.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      return;
+    }
+    _toTop(tab);
+    _state.go(tab);
+  }
+
+  @override
+  void dispose() {
+    _buildAhead?.cancel();
+    _state.removeListener(_onChange);
+    for (final scroll in _scroll.values) {
+      scroll.dispose();
+    }
+    super.dispose();
+  }
 
   static Widget _screenFor(CareScreen screen) => switch (screen) {
         CareScreen.home => const HomeScreen(),
@@ -41,49 +129,66 @@ class CaregiverShell extends StatelessWidget {
         CareScreen.routine => const RoutineScreen(),
       };
 
+  Widget _page(CareScreen page) {
+    if (!_built.contains(page)) return const SizedBox.shrink();
+    final shown = page == _shown;
+    return Offstage(
+      offstage: !shown && page != _warming,
+      child: IgnorePointer(
+        ignoring: !shown,
+        child: ExcludeSemantics(
+          excluding: !shown,
+          child: Opacity(
+            opacity: shown ? 1 : 0.01,
+            child: TickerMode(
+              enabled: shown,
+              child: RepaintBoundary(
+                child: PageEntrance(
+                  visit: _visits[page] ?? 0,
+                  child: PrimaryScrollController(
+                    controller: _scroll[page]!,
+                    child: PageScope(
+                      isShown: (state) => state.screen == page,
+                      child: _screenFor(page),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
+    AppScope.of(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    final subScreen = _tabs.contains(state.screen) ? null : state.screen;
 
     return Scaffold(
       backgroundColor: RaaeyColors.appBackground,
       body: Stack(
         children: [
-          const Positioned(top: 0, left: 0, right: 0, height: 440, child: _TopWash()),
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 440,
+            child: RepaintBoundary(child: _TopWash()),
+          ),
           Positioned.fill(
-            child: Offstage(
-              offstage: subScreen != null,
-              child: TickerMode(
-                enabled: subScreen == null,
-                child: IndexedStack(
-                  index: _tabs.indexOf(state.activeTab),
-                  children: [
-                    for (final tab in _tabs)
-                      TickerMode(
-                        enabled: tab == state.activeTab,
-                        child: PageEntrance(visit: state.screenVisits, child: _screenFor(tab)),
-                      ),
-                  ],
-                ),
-              ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [for (final page in _pages) _page(page)],
             ),
           ),
-          if (subScreen != null)
-            Positioned.fill(
-              child: PageEntrance(
-                key: ValueKey(subScreen),
-                visit: state.screenVisits,
-                child: _screenFor(subScreen),
-              ),
-            ),
           Positioned(
             left: 12,
             right: 12,
             bottom: bottomInset + (isIOS ? 8.0 : 14.0),
-            child: const _FloatingNavBar(),
+            child: RepaintBoundary(child: _FloatingNavBar(onOpen: _openTab)),
           ),
         ],
       ),
@@ -147,6 +252,7 @@ class CareScreenScroll extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
+        primary: true,
         padding: EdgeInsets.only(bottom: 116 + bottomInset),
         children: [
           if (showTopBar) const CaregiverTopBar(),
@@ -233,7 +339,9 @@ class CaregiverTopBar extends StatelessWidget {
 }
 
 class _FloatingNavBar extends StatelessWidget {
-  const _FloatingNavBar();
+  const _FloatingNavBar({required this.onOpen});
+
+  final ValueChanged<CareScreen> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +382,7 @@ class _FloatingNavBar extends StatelessWidget {
                       selected: state.activeTab == screen,
                       showDot: screen == CareScreen.alerts && state.alertActive,
                       pill: !isIOS,
-                      onTap: () => AppScope.read(context).go(screen),
+                      onTap: () => onOpen(screen),
                     ),
                   ),
               ],

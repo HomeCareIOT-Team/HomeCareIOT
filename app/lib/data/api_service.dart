@@ -132,6 +132,12 @@ class ApiRaaeyService implements LiveRaaeyService {
       {'code': code, 'kind': 'parent_phone', 'name': "Mom's phone"},
     );
     await api.useDeviceKey((linked as Map<String, dynamic>)['device_key'] as String);
+    try {
+      // Using the key once is what tells the caregiver that this phone is connected.
+      await api.get('/device/me');
+    } on ServiceException {
+      // The app does it again when it opens.
+    }
   }
 
   // -------------------------------------------------------------------- status
@@ -152,15 +158,26 @@ class ApiRaaeyService implements LiveRaaeyService {
       alerts: [for (final json in alerts as List<dynamic>) _alert(json)],
       events: [for (final json in events as List<dynamic>) ?_event(json as Map<String, dynamic>)],
       devices: [
-        for (final json in (devices as List<dynamic>).cast<Map<String, dynamic>>())
-          LinkedDevice(
-            isCamera: json['kind'] == 'camera',
-            name: json['name'] as String,
-            room: json['room'] as String?,
-            lastSeen: _time(json['last_seen_at']),
-          ),
+        for (final json in devices as List<dynamic>) _device(json as Map<String, dynamic>),
       ],
     );
+  }
+
+  static LinkedDevice _device(Map<String, dynamic> json) => LinkedDevice(
+        id: json['id'] as String,
+        isCamera: json['kind'] == 'camera',
+        name: json['name'] as String,
+        room: json['room'] as String?,
+        lastSeen: _time(json['last_seen_at']),
+      );
+
+  @override
+  Future<LinkedDevice?> momPhone() async {
+    final devices = await api.get('${await _home()}/devices') as List<dynamic>;
+    return devices
+        .map((json) => _device(json as Map<String, dynamic>))
+        .where((device) => !device.isCamera)
+        .firstOrNull;
   }
 
   Future<HomeStatus> _parentStatus() async {

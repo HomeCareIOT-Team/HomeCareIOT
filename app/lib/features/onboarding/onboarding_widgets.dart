@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../widgets/brand.dart';
@@ -430,6 +432,43 @@ class NameField extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         enabledBorder: _border(hasError ? RaaeyColors.critical : RaaeyColors.warmBorder, 16),
         focusedBorder: _border(hasError ? RaaeyColors.critical : RaaeyColors.emerald, 16),
+      ),
+    );
+  }
+}
+
+/// Says that sign-in on the web uses reCAPTCHA, in place of Google's logo.
+class RecaptchaNotice extends StatelessWidget {
+  const RecaptchaNotice({super.key});
+
+  Widget _link(String label, String page) => Semantics(
+        link: true,
+        child: GestureDetector(
+          onTap: () => launchUrl(Uri.https('policies.google.com', page)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              label,
+              style: rx(12, color: RaaeyColors.inkSecondary)
+                  .copyWith(decoration: TextDecoration.underline),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 10,
+        children: [
+          Text(s.recaptchaNotice, style: rx(12, color: RaaeyColors.inkSecondary)),
+          _link(s.recaptchaPrivacy, '/privacy'),
+          _link(s.recaptchaTerms, '/terms'),
+        ],
       ),
     );
   }

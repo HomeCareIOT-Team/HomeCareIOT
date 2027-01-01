@@ -257,7 +257,19 @@ def test_timeline_pages(home: Home) -> None:
 # -------------------------------------------------------------- live updates
 
 
+def test_ahmed_hears_when_moms_phone_first_connects(home: Home) -> None:
+    with connected(home.api, home.ahmed.tokens["access_token"]) as ahmed:
+        home.api.get("/device/me", headers=auth(home.mom))
+        assert next_change(ahmed)["topic"] == "devices"
+        assert home.ahmed.devices()[0]["last_seen_at"] is not None
+        # Only the first time.
+        home.api.get("/device/me", headers=auth(home.mom))
+        home.raise_alert()
+        assert next_change(ahmed)["topic"] == "alerts"
+
+
 def test_ahmed_and_mom_hear_at_once(home: Home) -> None:
+    home.api.get("/device/me", headers=auth(home.mom))
     changed = {"type": "changed", "home_id": home.ahmed.home, "topic": "alerts"}
     token = home.ahmed.tokens["access_token"]
     with connected(home.api, token) as ahmed, connected(home.api, home.mom) as mom:

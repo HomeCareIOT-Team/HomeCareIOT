@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../data/raaey_service.dart';
 import '../../l10n/app_strings.dart';
+import '../../models/home_status.dart';
 import '../../state/app_state.dart';
 import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
@@ -136,7 +138,7 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
     String? name;
     final s = AppStrings.of(context);
     if (await _call(() async => name = await service.myName(), wrongCode: s.somethingWrong)) {
-      _go(name == null ? _Step.name : _Step.link);
+      name == null ? _go(_Step.name) : await _linkOrFinish(service);
     } else if (mounted) {
       // Signed in already, and the name step works without the answer.
       _go(_Step.name);
@@ -148,7 +150,21 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
     final name = _name.text.trim();
     if (name.isEmpty) return setState(() => _error = s.nameMissing);
     final service = AppScope.read(context).service as LiveRaaeyService;
-    if (await _call(() => service.saveMyName(name), wrongCode: s.somethingWrong)) _go(_Step.link);
+    if (await _call(() => service.saveMyName(name), wrongCode: s.somethingWrong)) {
+      await _linkOrFinish(service);
+    }
+  }
+
+  /// Someone signing in again doesn't have to link the same phone again.
+  Future<void> _linkOrFinish(LiveRaaeyService service) async {
+    LinkedDevice? phone;
+    try {
+      phone = await service.momPhone();
+    } on ServiceException {
+      // The linking page tries again itself.
+    }
+    if (!mounted) return;
+    phone?.lastSeen == null ? _go(_Step.link) : AppScope.read(context).finishSignIn();
   }
 
   @override
@@ -171,6 +187,7 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
               hasError: _error != null,
             ),
             FieldError(_error),
+            if (kIsWeb) const RecaptchaNotice(),
           ],
         ),
       _Step.code => OnboardingPage(
@@ -265,8 +282,9 @@ class _Welcome extends StatelessWidget {
   }
 }
 
-/// Shows the one-time code to type on Mom's phone. Used at the end of sign-in
-/// and from Settings → Mom's phone.
+/// Shows the one-time code to type on Mom's phone, and waits until that phone
+/// has really connected. Used at the end of sign-in and from Settings → Mom's
+/// phone.
 class LinkMomPage extends StatefulWidget {
   const LinkMomPage({super.key, required this.onDone, this.onBack});
 
@@ -278,68 +296,195 @@ class LinkMomPage extends StatefulWidget {
 }
 
 class _LinkMomPageState extends State<LinkMomPage> {
+  static const _checkEvery = Duration(seconds: 2);
+  static const _codeWorksFor = Duration(minutes: 30);
+
+  late final _service = AppScope.read(context).service;
+
   // Made once: a new code would cancel the one being typed on Mom's phone.
-  late Future<String> _code = AppScope.read(context).service.createLinkCode();
+  late Future<String> _code = _newCode();
+  Timer? _checkTimer;
+  Timer? _expiryTimer;
+  String? _phoneBefore;
+  bool _connected = false;
+  bool _expired = false;
+  bool _checking = false;
+
+  /// Sample data has no second phone to wait for.
+  bool get _canCheck => _service is LiveRaaeyService;
+
+  @override
+  void dispose() {
+    _stopWaiting();
+    super.dispose();
+  }
+
+  void _stopWaiting() {
+    _checkTimer?.cancel();
+    _expiryTimer?.cancel();
+  }
+
+  Future<String> _newCode() async {
+    final service = _service;
+    // The phone linked until now doesn't count as the new one.
+    if (service is LiveRaaeyService) _phoneBefore = (await service.momPhone())?.id;
+    final code = await service.createLinkCode();
+    if (mounted && _canCheck) {
+      _stopWaiting();
+      _checkTimer = Timer.periodic(_checkEvery, (_) => _check());
+      _expiryTimer = Timer(_codeWorksFor, () {
+        _stopWaiting();
+        setState(() => _expired = true);
+      });
+    }
+    return code;
+  }
+
+  void _startAgain() => setState(() {
+        _expired = false;
+        _code = _newCode();
+      });
+
+  /// Mom's phone counts once it has used its own key, so the caregiver isn't
+  /// asked whether it worked.
+  Future<void> _check() async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      final phone = await (_service as LiveRaaeyService).momPhone();
+      if (!mounted || _connected) return;
+      if (phone != null && phone.id != _phoneBefore && phone.lastSeen != null) {
+        _stopWaiting();
+        setState(() => _connected = true);
+      }
+    } on ServiceException {
+      // Checked again in a moment.
+    } finally {
+      _checking = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
     return OnboardingPage(
-      title: s.linkTitle,
-      body: s.linkBody,
+      title: _connected ? s.momConnectedTitle : s.linkTitle,
+      body: _connected ? s.momConnectedBody : s.linkBody,
       onBack: widget.onBack,
       primaryLabel: s.linkDone,
-      onPrimary: widget.onDone,
-      secondary: widget.onBack == null
+      onPrimary: _connected || !_canCheck ? widget.onDone : null,
+      secondary: widget.onBack == null && !_connected
           ? OnboardingTextButton(label: s.linkLater, onTap: widget.onDone)
           : null,
       children: [
-        RaaeyCard(
-          radius: 24,
-          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-          child: FutureBuilder<String>(
-            future: _code,
-            builder: (context, snap) {
-              if (snap.hasError) {
-                return Column(
-                  children: [
-                    Text(s.somethingWrong, textAlign: TextAlign.center, style: rx(15, color: RaaeyColors.critical)),
-                    const SizedBox(height: 8),
-                    OnboardingTextButton(
-                      label: s.tryAgain,
-                      onTap: () => setState(() => _code = AppScope.read(context).service.createLinkCode()),
-                    ),
-                  ],
-                );
-              }
-              final code = snap.data;
-              if (code == null) {
-                return const Center(
-                  child: SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: CircularProgressIndicator(strokeWidth: 3, color: RaaeyColors.emerald),
+        if (_connected)
+          Center(
+            child: Container(
+              width: 112,
+              height: 112,
+              decoration: const BoxDecoration(color: RaaeyColors.emeraldTint, shape: BoxShape.circle),
+              child: const Icon(Icons.check_rounded, size: 58, color: RaaeyColors.emeraldText),
+            ),
+          )
+        else
+          RaaeyCard(
+            radius: 24,
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+            child: _expired
+                ? _Again(message: s.linkExpired, label: s.linkNewCode, onTap: _startAgain)
+                : FutureBuilder<String>(
+                    future: _code,
+                    builder: (context, snap) {
+                      if (snap.hasError) {
+                        return _Again(
+                          message: s.somethingWrong,
+                          label: s.tryAgain,
+                          onTap: _startAgain,
+                        );
+                      }
+                      final code = snap.data;
+                      if (code == null || snap.connectionState != ConnectionState.done) {
+                        return const Center(child: _Spinner(size: 26));
+                      }
+                      return _CodeShown(code: code, waiting: _canCheck);
+                    },
                   ),
-                );
-              }
-              final shown = localDigits('${code.substring(0, 3)} ${code.substring(3)}', s);
-              return Column(
-                children: [
-                  LtrGroups(
-                    shown,
-                    center: true,
-                    gap: 18,
-                    style: rx(42, weight: FontWeight.w700, color: RaaeyColors.navy)
-                        .copyWith(letterSpacing: 6),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(s.linkValid, textAlign: TextAlign.center, style: rx(13.5, color: RaaeyColors.inkSecondary)),
-                ],
-              );
-            },
           ),
-        ),
       ],
     );
   }
+}
+
+class _CodeShown extends StatelessWidget {
+  const _CodeShown({required this.code, required this.waiting});
+
+  final String code;
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Column(
+      children: [
+        LtrGroups(
+          localDigits('${code.substring(0, 3)} ${code.substring(3)}', s),
+          center: true,
+          gap: 18,
+          style: rx(42, weight: FontWeight.w700, color: RaaeyColors.navy).copyWith(letterSpacing: 6),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          s.linkValid,
+          textAlign: TextAlign.center,
+          style: rx(13.5, color: RaaeyColors.inkSecondary),
+        ),
+        if (waiting) ...[
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const _Spinner(size: 16),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  s.linkWaiting,
+                  style: rx(14, weight: FontWeight.w600, color: RaaeyColors.emeraldText),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Again extends StatelessWidget {
+  const _Again({required this.message, required this.label, required this.onTap});
+
+  final String message;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Text(message, textAlign: TextAlign.center, style: rx(15, color: RaaeyColors.critical)),
+          const SizedBox(height: 8),
+          OnboardingTextButton(label: label, onTap: onTap),
+        ],
+      );
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CircularProgressIndicator(strokeWidth: size / 9, color: RaaeyColors.emerald),
+      );
 }

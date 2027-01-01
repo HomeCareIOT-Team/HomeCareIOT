@@ -90,8 +90,9 @@ class CareEvent {
 }
 
 class LinkedDevice {
-  const LinkedDevice({required this.isCamera, required this.name, this.room, this.lastSeen});
+  const LinkedDevice({this.id = '', required this.isCamera, required this.name, this.room, this.lastSeen});
 
+  final String id;
   final bool isCamera;
   final String name;
   final String? room;

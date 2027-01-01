@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from raaey_api.errors import ApiError
 from raaey_api.firebase import Firebase
 from raaey_api.limits import Limiter
+from raaey_api.live import Topic, announce
 from raaey_api.models import Device, DeviceKind, Home, HomeMember, Session, User
 from raaey_api.security import DEVICE_KEY_PREFIX, Secrets, hash_token
 
@@ -100,8 +101,12 @@ async def find_device(db: AsyncSession, key: str) -> Device | None:
     if device is None:
         return None
     now = datetime.now(UTC)
-    if device.last_seen_at is None or now - device.last_seen_at > timedelta(seconds=30):
+    last_seen = device.last_seen_at
+    if last_seen is None or now - last_seen > timedelta(seconds=30):
         await db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
+    if last_seen is None:
+        # Only now is the phone or camera really connected.
+        await announce(db, device.home_id, Topic.DEVICES)
     return device
 
 

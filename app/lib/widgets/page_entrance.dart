@@ -29,10 +29,13 @@ class PageEntrance extends StatefulWidget {
 
 class _PageEntranceState extends State<PageEntrance> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 260))..forward();
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..forward();
   late final Animation<double> _curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
   late final Animation<Offset> _lift =
-      Tween(begin: const Offset(0, 0.025), end: Offset.zero).animate(_curve);
+      Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(_curve);
+
+  /// Starts half visible, so the page is there from the very first frame.
+  late final Animation<double> _fade = Tween(begin: 0.5, end: 1.0).animate(_curve);
 
   @override
   void didUpdateWidget(PageEntrance oldWidget) {
@@ -51,7 +54,7 @@ class _PageEntranceState extends State<PageEntrance> with SingleTickerProviderSt
     final page = PageVisit(visit: widget.visit, child: widget.child);
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return page;
     return FadeTransition(
-      opacity: _curve,
+      opacity: _fade,
       child: SlideTransition(position: _lift, child: page),
     );
   }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'app_config.dart';
 import 'raaey_service.dart';
+import 'recaptcha_badge.dart';
 
 /// Proves that the caregiver owns a mobile number.
 abstract class PhoneSignIn {
@@ -46,6 +47,7 @@ class FirebasePhoneSignIn implements PhoneSignIn {
         }
         final auth = await _start();
         if (kIsWeb) {
+          hideRecaptchaBadge();
           _webConfirmation = await auth.signInWithPhoneNumber(phone);
           return null;
         }

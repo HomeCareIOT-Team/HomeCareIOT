@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/app_strings.dart';
 import '../theme/raaey_colors.dart';
 import '../theme/raaey_theme.dart';
-import 'brand.dart';
 
 /// The last item of a scrolling page. When the page is scrolled to the end,
-/// the Raaey mark pops in and "You've reached the end" rises into place;
-/// scrolling back up resets it, so it plays every time the end is reached.
+/// "You've reached the end" rises into place; scrolling back up resets it, so
+/// it plays every time the end is reached.
 class EndOfPage extends StatefulWidget {
   const EndOfPage({super.key});
 
@@ -18,7 +17,6 @@ class EndOfPage extends StatefulWidget {
 class _EndOfPageState extends State<EndOfPage> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
-  late final Animation<double> _pop = CurvedAnimation(parent: _c, curve: Curves.elasticOut);
   late final Animation<double> _rise =
       CurvedAnimation(parent: _c, curve: const Interval(0.15, 0.7, curve: Curves.easeOutCubic));
 
@@ -64,29 +62,14 @@ class _EndOfPageState extends State<EndOfPage> with SingleTickerProviderStateMix
       padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
       child: AnimatedBuilder(
         animation: _c,
-        builder: (context, _) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Transform.scale(
-              scale: 0.4 + 0.6 * _pop.value,
-              child: Opacity(
-                opacity: _c.value == 0 ? 0 : 1,
-                child: RaaeyLogo.symbol(width: 26),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Transform.translate(
-              offset: Offset(0, 10 * (1 - _rise.value)),
-              child: Opacity(
-                opacity: _rise.value,
-                child: Text(
-                  s.endOfPage,
-                  textAlign: TextAlign.center,
-                  style: rx(13, color: RaaeyColors.inkSecondary),
-                ),
-              ),
-            ),
-          ],
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, 14 * (1 - _rise.value)),
+          child: Opacity(opacity: _rise.value, child: child),
+        ),
+        child: Text(
+          s.endOfPage,
+          textAlign: TextAlign.center,
+          style: rx(13, color: RaaeyColors.inkSecondary),
         ),
       ),
     );

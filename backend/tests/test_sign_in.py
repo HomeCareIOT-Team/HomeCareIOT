@@ -256,7 +256,8 @@ def test_linking_moms_phone(api: TestClient) -> None:
     api.patch(f"/homes/{ahmed.home}", json={"parent_name": "Souad"}, headers=ahmed.headers)
     linked = link(api, ahmed.code())
     assert linked.status_code == 201
-    assert ahmed.devices()[0]["last_seen_at"] is not None
+    # Not connected until the phone has used its key.
+    assert ahmed.devices()[0]["last_seen_at"] is None
 
     mine = api.get("/device/me", headers=auth(linked.json()["device_key"])).json()
     assert mine["parent_name"] == "Souad"

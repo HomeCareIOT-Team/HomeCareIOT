@@ -205,16 +205,7 @@ class _PerspectiveFloor extends StatelessWidget {
         transform: Matrix4.identity()
           ..setEntry(3, 2, 1 / 240)
           ..rotateX(-1.01),
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0x00000000), Color(0xFF000000)],
-            stops: [0, 0.7],
-          ).createShader(rect),
-          child: const GridLines(spacing: 34, color: Color(0x296FE0BC)),
-        ),
+        child: const GridLines(spacing: 34, color: Color(0x296FE0BC), fadeTop: true),
       ),
     );
   }

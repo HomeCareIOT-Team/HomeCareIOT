@@ -485,16 +485,19 @@ class _SkeletonPainter extends CustomPainter {
 
 /// Square grid lines, used for the camera feed backgrounds.
 class GridLines extends StatelessWidget {
-  const GridLines({super.key, required this.spacing, required this.color});
+  const GridLines({super.key, required this.spacing, required this.color, this.fadeTop = false});
 
   final double spacing;
   final Color color;
+
+  /// Lets the lines disappear towards the top.
+  final bool fadeTop;
 
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: CustomPaint(
-        painter: _GridPainter(spacing, color),
+        painter: _GridPainter(spacing, color, fadeTop),
         size: Size.infinite,
       ),
     );
@@ -502,16 +505,27 @@ class GridLines extends StatelessWidget {
 }
 
 class _GridPainter extends CustomPainter {
-  const _GridPainter(this.spacing, this.color);
+  const _GridPainter(this.spacing, this.color, this.fadeTop);
 
   final double spacing;
   final Color color;
+  final bool fadeTop;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
       ..strokeWidth = 1;
+    if (fadeTop) {
+      // The fade carries the transparency; the paint's own would be added on top.
+      paint.color = const Color(0xFF000000);
+      paint.shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [color.withValues(alpha: 0), color],
+        stops: const [0, 0.7],
+      ).createShader(Offset.zero & size);
+    }
     for (var x = 0.0; x <= size.width; x += spacing) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
@@ -521,7 +535,7 @@ class _GridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GridPainter old) => old.spacing != spacing || old.color != color;
+  bool shouldRepaint(_GridPainter old) => old.spacing != spacing || old.color != color || old.fadeTop != fadeTop;
 }
 
 /// A soft band that sweeps down the camera feed while it is live.

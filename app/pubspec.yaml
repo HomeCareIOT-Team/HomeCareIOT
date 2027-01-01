@@ -20,6 +20,7 @@ dependencies:
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
   uuid: ^4.7.0
+  web: ^1.1.0
   web_socket_channel: ^3.0.3
 
 dev_dependencies:

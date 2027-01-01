@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raaey/app.dart';
 import 'package:raaey/data/raaey_service.dart';
 import 'package:raaey/data/sample_service.dart';
+import 'package:raaey/features/caregiver/live_view_screen.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('اللغة'));
     await tester.pumpAndSettle();
+    // A menu opens; nothing changes until a language is chosen.
+    expect(find.text('الإعدادات'), findsOneWidget);
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('Settings'))), TextDirection.ltr);
   });
@@ -68,6 +73,46 @@ void main() {
     await tester.tap(find.text('Devices'));
     await tester.pumpAndSettle();
     expect(find.text('Privacy mode'), findsOneWidget);
+  });
+
+  testWidgets('a page button goes to the top of the page', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'));
+    double place() => tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+    Future<void> scrollDown() async {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(place(), greaterThan(100));
+    }
+
+    // The page already open.
+    await scrollDown();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(place(), 0);
+
+    // A page left scrolled down.
+    await scrollDown();
+    await tester.tap(find.text('Alerts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(place(), 0);
+  });
+
+  testWidgets('pages are ready before they are opened, and hidden ones stay idle', (tester) async {
+    final state = await pumpApp(tester, locale: const Locale('en'));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final live = find.byType(LiveViewScreen, skipOffstage: false);
+    expect(live, findsOneWidget);
+
+    // Hidden: an alert doesn't rebuild it. Shown: it is up to date.
+    state.simulateFall();
+    await tester.pumpAndSettle();
+    state.go(CareScreen.live);
+    await tester.pumpAndSettle();
+    expect(find.byType(LiveViewScreen), findsOneWidget);
   });
 
   testWidgets('a possible fall can be reviewed and marked as a false alarm', (tester) async {

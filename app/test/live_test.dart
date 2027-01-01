@@ -13,6 +13,7 @@ import 'package:raaey/data/help_sender.dart';
 import 'package:raaey/data/live_connection.dart';
 import 'package:raaey/data/raaey_service.dart';
 import 'package:raaey/data/secret_store.dart';
+import 'package:raaey/features/onboarding/caregiver_onboarding.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/models/home_status.dart';
 import 'package:raaey/state/app_state.dart';
@@ -72,6 +73,9 @@ class _FakeBackend implements LiveRaaeyService {
       _answer('resolve $id $falseAlarm', _alert(id, AlertKind.help, seen: true, resolved: true));
   @override
   Future<String?> myName() async => name;
+  LinkedDevice? phone;
+  @override
+  Future<LinkedDevice?> momPhone() async => _answer('momPhone', phone);
   @override
   Future<void> saveMyName(String value) async => name = _answer('name', value);
   @override
@@ -282,12 +286,72 @@ void main() {
       expect(find.text("What's your name?"), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'Ahmed');
       await tester.tap(find.text('Confirm'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(backend.name, 'Ahmed');
+
+      // Pressing Done does nothing until Mom's phone has really connected.
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text("Waiting for Mom's phone to connect…"), findsOneWidget);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      expect(state.signedIn, isFalse);
+
+      // The code was accepted, but the phone hasn't been heard from yet.
+      backend.phone = const LinkedDevice(id: 'new', isCamera: false, name: 'Mom');
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+      expect(find.text("Mom's phone is connected"), findsNothing);
+
+      backend.phone = LinkedDevice(id: 'new', isCamera: false, name: 'Mom', lastSeen: _noon);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text("Mom's phone is connected"), findsOneWidget);
+      expect(find.text("I'll do it later"), findsNothing);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(state.status, LoadStatus.ready);
       await tester.pump(const Duration(seconds: 31));
+      await close(tester);
+    });
+
+    testWidgets('linking again waits for the new phone, not the old one', (tester) async {
+      backend.phone = LinkedDevice(id: 'old', isCamera: false, name: 'Mom', lastSeen: _noon);
+      await pump(tester, AppMode.caregiver);
+      await tester.pumpWidget(const SizedBox());
+      final state = AppState(locale: const Locale('en'), service: backend, signedIn: true);
+      addTearDown(state.dispose);
+      await tester.pumpWidget(AppScope(
+        state: state,
+        child: MaterialApp(home: LinkMomPage(onDone: () {}, onBack: () {})),
+      ));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump();
+      expect(find.text("Mom's phone is connected"), findsNothing);
+
+      backend.fails = true;
+      await tester.pump(const Duration(seconds: 3));
+      backend.fails = false;
+      backend.phone = LinkedDevice(id: 'new', isCamera: false, name: 'Mom', lastSeen: _noon);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text("Mom's phone is connected"), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('a code that ran out is replaced, not waited on forever', (tester) async {
+      final state = AppState(locale: const Locale('en'), service: backend, signedIn: true);
+      addTearDown(state.dispose);
+      await tester.pumpWidget(AppScope(
+        state: state,
+        child: MaterialApp(home: LinkMomPage(onDone: () {}, onBack: () {})),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 31));
+      expect(find.text('This code has expired.'), findsOneWidget);
+      await tester.tap(find.text('Get a new code'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(find.text("Waiting for Mom's phone to connect…"), findsOneWidget);
       await close(tester);
     });
 

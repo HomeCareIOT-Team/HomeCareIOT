@@ -64,6 +64,9 @@ abstract class LiveRaaeyService implements RaaeyService {
   Future<CareAlert> markSeen(String alertId);
   Future<CareAlert> resolve(String alertId, {required bool falseAlarm});
   Future<String?> myName();
+
+  /// Mom's phone as the backend knows it now. Null when none is linked.
+  Future<LinkedDevice?> momPhone();
   Future<void> saveMyName(String name);
   Future<void> signOut();
   void dispose();
