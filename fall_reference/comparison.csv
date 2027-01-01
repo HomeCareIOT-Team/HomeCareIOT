@@ -1,0 +1,13 @@
+dataset,label,selector,n,usable,pose,clips,subjects
+CAUCAFall,fallen,adaptive,1484,758,758,33,7
+CAUCAFall,fallen,part1,1484,665,613,33,7
+CAUCAFall,fallen,two_stage,1484,1064,820,33,7
+CAUCAFall,positive,adaptive,464,319,319,35,7
+CAUCAFall,positive,part1,464,246,245,35,7
+CAUCAFall,positive,two_stage,464,336,299,35,7
+GMDCSA24,fallen,adaptive,1476,1144,1144,69,4
+GMDCSA24,fallen,part1,1476,965,896,69,4
+GMDCSA24,fallen,two_stage,1476,1280,1140,69,4
+GMDCSA24,positive,adaptive,640,523,523,65,4
+GMDCSA24,positive,part1,640,463,451,65,4
+GMDCSA24,positive,two_stage,640,552,536,65,4

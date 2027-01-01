@@ -1,0 +1,10 @@
+﻿video_id,subject,fall_type,reason,training_eligible,testing_eligible
+Subject_1/Fall/01,1,from_sitting_chair,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_1/Fall/03,1,from_sitting_chair,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_1/Fall/04,1,from_sitting_chair,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_1/Fall/15,1,from_sitting_chair,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_1/Fall/16,1,from_sitting_chair,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_2/Fall/03,2,other/unknown,OmniFall contains no fall/fallen interval despite the local fall label; start posture also unspecified,False,False
+Subject_2/Fall/10,2,other/unknown,Two local fall intervals versus one OmniFall event; conflicting direction order,False,False
+Subject_2/Fall/15,2,from_bed,Local and OmniFall starts differ by more than 1 s,False,False
+Subject_4/Fall/15,4,from_bed,Local fall interval absent,False,False

@@ -1,0 +1,8 @@
+﻿fall_type,clips,subjects,interval_clear_clips,interval_clear_subjects,held,status
+standing_forward,16,4,16,4,0,coverage_only_not_validated
+standing_backward,18,3,18,3,0,untested
+standing_sideways,13,4,13,4,0,coverage_only_not_validated
+from_sitting_chair,7,2,2,2,5,untested
+from_bed,12,3,10,2,2,untested
+from_elevated_standing,1,1,1,1,0,untested
+other/unknown,12,3,10,3,2,excluded_unknown

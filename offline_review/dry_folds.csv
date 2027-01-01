@@ -1,0 +1,5 @@
+test,validation,training,train_rows,train_clips,train_subjects,validation_windows,test_windows,train_ignored,train_fallen,dropout,mirroring,fit
+GMDCSA24/1,GMDCSA24/2,GMDCSA24/3|GMDCSA24/4,2724,76,2,2682,951,99,774,False,False,False
+GMDCSA24/2,GMDCSA24/3,GMDCSA24/1|GMDCSA24/4,1948,60,2,2068,2682,34,571,False,False,False
+GMDCSA24/3,GMDCSA24/4,GMDCSA24/1|GMDCSA24/2,2709,69,2,1705,2068,130,702,False,False,False
+GMDCSA24/4,GMDCSA24/1,GMDCSA24/2|GMDCSA24/3,3485,85,2,951,1705,195,905,False,False,False

@@ -1,0 +1,16 @@
+split,group,ADL,Fall sitting (unknown),from_bed,from_elevated_standing,from_sitting_chair,other/unknown,standing_backward,standing_forward,standing_sideways
+development,CAUCAFall/1,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/10,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/3,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/4,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/5,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/7,5,1,0,0,0,0,1,1,2
+development,CAUCAFall/8,5,1,0,0,0,0,1,1,2
+development,GMDCSA24/1,16,0,0,0,1,1,4,2,3
+development,GMDCSA24/2,23,0,0,0,0,2,7,7,6
+development,GMDCSA24/3,22,0,1,0,0,7,7,3,3
+development,GMDCSA24/4,20,0,9,1,1,0,0,4,1
+pilot,UP-Fall/1,0,0,0,0,0,0,0,2,0
+reserve,CAUCAFall/2,5,1,0,0,0,0,1,1,2
+reserve,CAUCAFall/6,5,1,0,0,0,0,1,1,2
+reserve,CAUCAFall/9,5,1,0,0,0,0,1,1,2

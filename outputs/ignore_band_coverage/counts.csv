@@ -1,0 +1,8 @@
+type,clips,before_band,after_band,after_core,zero_core_clips,short_clips,short_clips_with_core
+from_sitting_chair,2,3,0,0,2,2,0
+standing_sideways,13,221,23,17,10,10,0
+other/unknown,10,123,19,13,7,7,0
+standing_forward,16,250,24,21,15,15,0
+standing_backward,18,352,87,75,12,10,0
+from_bed,10,117,7,3,8,7,0
+from_elevated_standing,1,0,0,0,1,1,0

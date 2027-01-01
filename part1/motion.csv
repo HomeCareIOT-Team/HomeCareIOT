@@ -1,0 +1,123 @@
+key,dataset,category,group,fall_type,split,subject,tags,status,onset,confirmed_at,baseline_hip,baseline_angle,baseline_height,start,end,offset,review
+FALL_02,GMDCSA24,from_sitting_chair,GMDCSA24/1,from_sitting_chair,development,1,,estimated,1.5042333333333333,2.0159333333333334,0.6718781365288629,0.5846095260029458,0.7249593098958333,1.14,2.78,0.3642333333333334,
+FALL_05,GMDCSA24,standing_sideways,GMDCSA24/1,standing_sideways,development,1,,estimated,2.0002333333333335,2.5122,0.4431572384304471,0.664794272166427,0.7509653727213542,1.76,3.6,0.24023333333333352,
+FALL_06,GMDCSA24,standing_sideways,GMDCSA24/1,standing_sideways,development,1,,estimated,2.4160333333333335,3.008366666666667,0.4478068033854167,0.6935536194687404,0.7894114176432292,2.24,4.5,0.17603333333333326,
+FALL_07,GMDCSA24,standing_sideways,GMDCSA24/1,standing_sideways,development,1,,estimated,1.28,1.9043,0.4418201870388455,1.7970672409192778,0.7814295450846355,1.0,2.74,0.28,
+FALL_08,GMDCSA24,other/unknown,GMDCSA24/1,other/unknown,development,1,,estimated,1.0243,1.6322333333333334,0.4448265075683594,1.8200767908639617,0.7923341539171007,0.76,2.4,0.2643,
+FALL_09,GMDCSA24,standing_forward,GMDCSA24/1,standing_forward,development,1,,no_sustained_deviation,,,0.4486921946207682,2.7644526624323738,0.7353695763481988,0.64,2.16,,
+FALL_10,GMDCSA24,standing_forward,GMDCSA24/1,standing_forward,development,1,,estimated,0.8801666666666668,1.5199333333333334,0.462184566921658,1.7389215318311984,0.6984132554796006,0.72,2.34,0.1601666666666668,
+FALL_11,GMDCSA24,standing_backward,GMDCSA24/1,standing_backward,development,1,,estimated,1.2642333333333333,1.7760666666666667,0.4910670386420356,1.5226941644993368,0.9979555765787761,0.52,2.7,0.7442333333333333,fall starts inside baseline
+FALL_12,GMDCSA24,standing_backward,GMDCSA24/1,standing_backward,development,1,,estimated,2.2721666666666667,2.8801,0.4807707044813368,2.487051662145008,0.997249518500434,1.66,3.78,0.6121666666666667,
+FALL_13,GMDCSA24,standing_backward,GMDCSA24/1,standing_backward,development,1,,moving_baseline,,,0.5152298927307128,6.915111967473696,0.976091734568278,0.0,1.92,,fall starts inside baseline
+FALL_14,GMDCSA24,standing_backward,GMDCSA24/1,standing_backward,development,1,,moving_baseline,,,0.5671848297119141,7.411233556582669,0.9174620310465494,0.014,2.274,,fall starts inside baseline
+FALL_17,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,estimated,1.6324,2.1442333333333337,0.561964586046007,1.9307222338027257,0.9182583279079861,0.58,4.04,1.0524,fall starts inside baseline | motion difference >1s
+FALL_18,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,estimated,2.8802333333333334,3.3918333333333335,0.5520627339680989,1.8203927679539784,0.9021677652994792,2.6,4.68,0.28023333333333333,
+FALL_20,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,estimated,4.2561333333333335,4.896,0.43249664306640623,1.4323156170251214,0.6677525838216146,2.88,6.4,1.3761333333333337,motion difference >1s
+FALL_21,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,moving_baseline,,,0.5381887647840712,3.3407301172800565,0.987718031141493,0.78,3.28,,
+FALL_22,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,estimated,2.7523333333333335,3.2801,0.48736542595757376,1.4441492287787798,0.9503502315945096,1.9,4.08,0.8523333333333336,
+FALL_23,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,0.6402333333333333,1.2800666666666667,0.47507175869411894,5.261270516554226,0.8363021850585938,1.78,3.48,-1.1397666666666666,motion difference >1s
+FALL_24,GMDCSA24,other/unknown,GMDCSA24/2,other/unknown,development,2,,moving_baseline,,,0.8252113766140408,16.035054219329552,0.4049645317925347,2.62,3.76,,
+FALL_25,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,estimated,1.7762333333333333,2.384266666666667,0.4913658142089844,19.266344152356808,0.8118418799506293,1.6,3.78,0.17623333333333324,
+FALL_27,GMDCSA24,other/unknown,GMDCSA24/2,other/unknown,development,2,,estimated,1.0723333333333334,1.6641000000000001,0.42036658393012155,1.7078576177938212,0.6521297454833984,5.26,7.0,-4.187666666666667,motion difference >1s
+FALL_28,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,moving_baseline,,,0.4157593091328939,14.642785484866957,0.6342888196309407,6.36,9.16,,
+FALL_29,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,moving_baseline,,,0.4812021255493164,78.91584329646825,0.6100653330485026,1.78,5.2,,
+FALL_30,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,moving_baseline,,,0.39874302546183266,2.5957547309314304,0.6897669474283854,3.2,5.44,,
+FALL_32,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,1.1361333333333334,1.6480333333333335,0.3793587578667535,2.0645106308461183,0.8353970845540365,0.44,1.92,0.6961333333333335,fall starts inside baseline
+FALL_33,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,2.6559666666666666,3.2804,0.35486772325303817,1.7839465621433293,0.7028494940863715,2.148,3.808,0.5079666666666665,
+FALL_34,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,moving_baseline,,,0.3654125213623047,46.64026016686063,0.6544462415907119,9.46,11.16,,
+FALL_35,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,8.272233333333334,8.8804,0.38525547451443143,5.3597869548724395,0.9705159081353082,7.6,9.7,0.6722333333333346,
+FALL_36,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,8.015966666666667,8.640233333333335,0.3644183264838325,3.7950375612638885,0.745128885904948,6.96,9.48,1.0559666666666674,motion difference >1s
+FALL_37,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,estimated,6.511933333333333,7.136366666666667,0.3734509785970052,7.634284425598552,0.8013485378689236,6.2,7.4,0.3119333333333332,label 0 to 1 gap +0.100s
+FALL_38,GMDCSA24,standing_forward,GMDCSA24/2,standing_forward,development,2,,estimated,1.3764666666666667,1.9203333333333334,0.3711897956000434,0.6797753255194201,0.7568861219618056,0.9,2.46,0.4764666666666667,
+FALL_39,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,moving_baseline,,,0.35464070638020834,30.739997547922655,0.6375542534722223,3.28,4.9,,
+FALL_40,GMDCSA24,standing_sideways,GMDCSA24/2,standing_sideways,development,2,,estimated,2.1442666666666668,2.7685,0.4550379435221354,3.4009076803704223,0.5080774943033854,3.3,4.94,-1.155733333333333,motion difference >1s
+FALL_41,GMDCSA24,standing_backward,GMDCSA24/2,standing_backward,development,2,,estimated,1.6323666666666667,2.1444333333333336,0.3312366909450955,62.72106691877338,0.5524556477864583,2.52,4.26,-0.8876333333333333,
+FALL_42,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,insufficient_baseline,,,,,,0.0,1.73681,,fall starts inside baseline
+FALL_43,GMDCSA24,standing_forward,GMDCSA24/3,standing_forward,development,3,,estimated,3.8883,4.528300000000001,0.43441653781467016,5.650408193410432,0.7136789957682291,2.6,4.36181,1.2883,label 8 to 1 gap +0.400s | motion difference >1s
+FALL_44,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,estimated,1.6480666666666668,2.2560333333333333,0.4317490471733941,3.2780702002287825,0.6922664642333984,1.341,4.09097,0.3070666666666668,
+FALL_45,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,moving_baseline,,,0.46857113308376735,2.026830590538443,0.9385701497395833,1.2,2.88264,,
+FALL_46,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,estimated,3.3763666666666667,3.8881,0.4353595733642578,4.4088566667231035,0.7382643381754558,3.2,5.21597,0.17636666666666656,label 8 to 1 gap +0.200s
+FALL_47,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,moving_baseline,,,0.7358222961425781,19.941393170850297,0.34159613715277776,0.0,1.697,,fall starts inside baseline
+FALL_48,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,estimated,1.1521000000000001,1.7764000000000002,0.45551495022243926,5.557217159784198,0.7561339908175998,1.0,3.86181,0.15210000000000012,
+FALL_49,GMDCSA24,standing_sideways,GMDCSA24/3,standing_sideways,development,3,,moving_baseline,,,0.5282588534884982,48.36367535625844,0.5944703843858506,0.0,2.61181,,fall starts inside baseline
+FALL_50,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,estimated,4.384133333333333,5.0243,0.7800708346896701,15.303073624287114,0.31769748263888886,3.3,4.88264,1.084133333333333,label 4 to 1 gap -0.100s | motion difference >1s
+FALL_51,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,moving_baseline,,,0.4490356021457248,35.77133952849044,0.5176510281032987,1.7,2.67431,,
+FALL_52,GMDCSA24,standing_forward,GMDCSA24/3,standing_forward,development,3,,estimated,3.3921666666666668,4.032066666666667,0.3830400678846571,7.364593494040296,0.818764411078559,4.7,7.13264,-1.3078333333333334,motion difference >1s
+FALL_53,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,moving_baseline,,,0.436986329820421,47.18315398703464,0.5128019544813368,1.653,4.25597,,"no fallen interval, following labels []"
+FALL_54,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,estimated,1.7761,2.4004000000000003,0.802481206258138,12.909060951627733,0.3829735649956597,1.174,2.57014,0.6021000000000001,
+FALL_55,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,insufficient_baseline,,,,,,8.1,10.25764,,
+FALL_56,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,estimated,2.1441333333333334,2.6721333333333335,0.4172417534722222,3.1302540188903816,0.7560218387179904,1.9,4.25764,0.24413333333333354,label 8 to 1 gap +0.100s
+FALL_57,GMDCSA24,standing_sideways,GMDCSA24/3,standing_sideways,development,3,,no_sustained_deviation,,,0.5057520548502604,1.7945048896630882,0.986771986219618,1.7,3.77847,,
+FALL_58,GMDCSA24,other/unknown,GMDCSA24/3,other/unknown,development,3,,estimated,1.4082666666666668,1.9363000000000001,0.5139882405598958,7.604992029012663,0.4927703433566623,1.4,3.15347,0.008266666666666866,
+FALL_59,GMDCSA24,from_bed,GMDCSA24/3,from_bed,development,3,,estimated,3.8081333333333336,4.4161,0.5251862419976129,2.6062765295821975,0.5014979044596354,4.07,6.84097,-0.2618666666666667,
+FALL_60,GMDCSA24,standing_backward,GMDCSA24/3,standing_backward,development,3,,no_sustained_deviation,,,0.43015003204345703,0.5311998473397558,0.7257624308268229,2.0,4.02847,,label 8 to 1 gap +0.100s
+FALL_61,GMDCSA24,standing_forward,GMDCSA24/3,standing_forward,development,3,,estimated,2.2722,2.800066666666667,0.4987735112508138,7.5958264066142345,0.9912661234537761,2.3,4.01798,-0.027799999999999603,label 0 to 1 gap +0.100s
+FALL_62,GMDCSA24,standing_sideways,GMDCSA24/3,standing_sideways,development,3,,estimated,5.3923000000000005,6.032233333333334,0.37126774258083767,9.895526442140147,0.7665050930447048,5.091,7.38264,0.30130000000000035,
+FALL_63,GMDCSA24,from_elevated_standing,GMDCSA24/4,from_elevated_standing,development,4,,estimated,1.3761666666666668,1.8882333333333334,0.24781158765157063,1.105860896806288,0.5682374318440755,1.14,2.44,0.23616666666666686,
+FALL_64,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,moving_baseline,,,0.5083157539367675,86.36368175239633,0.1606517791748047,1.44,2.24,,
+FALL_65,GMDCSA24,standing_forward,GMDCSA24/4,standing_forward,development,4,,insufficient_baseline,,,,,,1.64,2.68,,
+FALL_66,GMDCSA24,standing_forward,GMDCSA24/4,standing_forward,development,4,,insufficient_baseline,,,,,,1.04,2.04,,
+FALL_67,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,estimated,2.256266666666667,2.8961,0.5237928602430556,3.7479430286695012,0.6383424546983507,1.92,3.78,0.33626666666666694,
+FALL_68,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,estimated,0.8963666666666668,1.5043333333333333,0.5197032080756293,18.24454205150096,0.6483030531141493,0.66,3.74,0.23636666666666672,
+FALL_69,GMDCSA24,standing_sideways,GMDCSA24/4,standing_sideways,development,4,,estimated,1.0080666666666667,1.6480000000000001,0.3999712626139323,5.51743984122097,0.8904154459635417,2.06,3.38,-1.0519333333333334,motion difference >1s
+FALL_70,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,estimated,1.6323333333333334,2.1440333333333332,0.5267071617974175,0.8282405733006805,0.6157884385850695,1.56,3.0,0.07233333333333336,
+FALL_71,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,estimated,2.880266666666667,3.3923666666666668,0.5391971588134765,1.0111333202746242,0.6684180365668403,1.42,2.7,1.460266666666667,motion difference >1s
+FALL_72,GMDCSA24,from_sitting_chair,GMDCSA24/4,from_sitting_chair,development,4,,estimated,1.52,2.144366666666667,0.6123827616373698,27.514502929615286,0.7918493906656902,1.48,2.86,0.040000000000000036,
+FALL_73,GMDCSA24,standing_forward,GMDCSA24/4,standing_forward,development,4,,estimated,1.2801,1.8881000000000001,0.3886735704210069,5.553651450100845,0.8735267215304905,1.0,2.02,0.2801,
+FALL_74,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,no_sustained_deviation,,,0.530517578125,5.15873213612736,0.6277445475260417,0.92,2.28,,
+FALL_75,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,moving_baseline,,,0.528839831882053,36.561499576848576,0.5676412370469835,0.0,1.08,,fall starts inside baseline
+FALL_76,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,moving_baseline,,,0.5343499925401476,17.666289844828608,0.6419845581054687,0.0,3.26,,fall starts inside baseline
+FALL_78,GMDCSA24,standing_forward,GMDCSA24/4,standing_forward,development,4,,insufficient_baseline,,,,,,2.98,4.08,,
+FALL_79,GMDCSA24,from_bed,GMDCSA24/4,from_bed,development,4,,estimated,2.5121,3.1523333333333334,0.5197003258599175,3.7203276280753133,0.6388701968722873,2.14,3.48,0.3721000000000001,
+Subject1Activity1Trial1Camera1,UP-Fall,standing_forward,UP-Fall/1,standing_forward,pilot,1,,estimated,3.410257,3.933153,0.7267134030659993,1.445347657483275,0.6392431894938151,2.894,4.994,0.516257,
+Subject1Activity1Trial1Camera2,UP-Fall,standing_forward,UP-Fall/1,standing_forward,pilot,1,,estimated,3.661427,4.254021,0.41039956410725914,0.4476994398022481,0.4505588531494141,2.894,4.994,0.7674270000000001,
+FallBackwardsS1,CAUCAFall,standing_backward,CAUCAFall/1,standing_backward,development,1,,moving_baseline,,,0.512295929590861,25.560139683185497,0.5077170848846435,1.93,3.77,,"no fallen interval, following labels [6]"
+FallForwardS1,CAUCAFall,standing_forward,CAUCAFall/1,standing_forward,development,1,,estimated,4.15,4.65,0.2218819220860799,7.529878900295422,0.3618921399116516,5.32,7.64,-1.17,motion difference >1s
+FallLeftS1,CAUCAFall,standing_sideways,CAUCAFall/1,standing_sideways,development,1,,moving_baseline,,,0.25680495897928873,12.683938762930493,0.3982003132502238,0.91,2.99,,
+FallRightS1,CAUCAFall,standing_sideways,CAUCAFall/1,standing_sideways,development,1,,moving_baseline,,,0.4077065785725911,10.73234087556856,0.4683442751566569,0.53,3.43,,fall starts inside baseline
+FallSittingS1,CAUCAFall,Fall sitting (unknown),CAUCAFall/1,other/unknown,development,1,,estimated,2.65,3.15,0.5930055618286133,3.747703721360146,0.4561194737752279,1.85,5.99,0.7999999999999998,
+FallBackwardsS10,CAUCAFall,standing_backward,CAUCAFall/10,standing_backward,development,10,,moving_baseline,,,0.4389670372009277,17.385923781811066,0.46813839276631675,1.91,4.41,,
+FallForwardS10,CAUCAFall,standing_forward,CAUCAFall/10,standing_forward,development,10,,moving_baseline,,,0.22717234293619792,8.162294573991655,0.36327367623647056,0.86,3.56,,
+FallLeftS10,CAUCAFall,standing_sideways,CAUCAFall/10,standing_sideways,development,10,,moving_baseline,,,0.41597530047098796,5.3329982421094675,0.5489215135574341,0.97,3.35,,
+FallRightS10,CAUCAFall,standing_sideways,CAUCAFall/10,standing_sideways,development,10,,moving_baseline,,,0.4396514574686686,15.96353525648053,0.46942316691080727,2.27,4.41,,
+FallSittingS10,CAUCAFall,Fall sitting (unknown),CAUCAFall/10,other/unknown,development,10,,moving_baseline,,,0.6150057156880696,11.29331017430875,0.394563897450765,1.85,4.45,,
+FallBackwardsS2,CAUCAFall,standing_backward,CAUCAFall/2,standing_backward,reserve,2,,estimated,2.25,2.75,0.48251991271972655,33.59469698017409,0.5026559829711914,2.06,4.66,0.18999999999999995,
+FallForwardS2,CAUCAFall,standing_forward,CAUCAFall/2,standing_forward,reserve,2,,moving_baseline,,,0.28495006561279296,7.160653903005632,0.45063302119572957,0.0,1.88,,fall starts inside baseline | label 1 to 2 gap -0.200s | noncontiguous
+FallLeftS2,CAUCAFall,standing_sideways,CAUCAFall/2,standing_sideways,reserve,2,,moving_baseline,,,0.3568919022878011,32.054966250032074,0.43229905764261883,0.61,3.23,,fall starts inside baseline
+FallRightS2,CAUCAFall,standing_sideways,CAUCAFall/2,standing_sideways,reserve,2,,moving_baseline,,,0.5287426948547364,18.44121014051754,0.5448287645975749,1.06,2.62,,
+FallSittingS2,CAUCAFall,Fall sitting (unknown),CAUCAFall/2,other/unknown,reserve,2,,estimated,0.9,1.4,0.5415185610453288,1.2558601459282221,0.5443843841552735,2.24,5.62,-1.3400000000000003,motion difference >1s
+FallBackwardsS3,CAUCAFall,standing_backward,CAUCAFall/3,standing_backward,development,3,,moving_baseline,,,0.6163126627604166,11.082002661532398,0.6841249783833822,2.22,5.0,,
+FallForwardS3,CAUCAFall,standing_forward,CAUCAFall/3,standing_forward,development,3,,insufficient_baseline,,,,,,3.01,5.19,,
+FallLeftS3,CAUCAFall,standing_sideways,CAUCAFall/3,standing_sideways,development,3,,insufficient_baseline,,,,,,4.27,6.13,,
+FallRightS3,CAUCAFall,standing_sideways,CAUCAFall/3,standing_sideways,development,3,,moving_baseline,,,0.6286436716715494,10.643475180644385,0.6934172630310058,1.76,3.76,,
+FallSittingS3,CAUCAFall,Fall sitting (unknown),CAUCAFall/3,other/unknown,development,3,,insufficient_baseline,,,,,,1.5,3.42,,
+FallBackwardsS4,CAUCAFall,standing_backward,CAUCAFall/4,standing_backward,development,4,,moving_baseline,,,0.5038987477620442,15.571475307444263,0.5863690535227458,2.15,5.21,,"no fallen interval, following labels [5]"
+FallForwardS4,CAUCAFall,standing_forward,CAUCAFall/4,standing_forward,development,4,,insufficient_baseline,,,,,,0.0,2.0,,fall starts inside baseline
+FallLeftS4,CAUCAFall,standing_sideways,CAUCAFall/4,standing_sideways,development,4,,moving_baseline,,,0.38198897043863933,24.88433652668533,0.45421975453694663,1.98,4.18,,
+FallRightS4,CAUCAFall,standing_sideways,CAUCAFall/4,standing_sideways,development,4,,estimated,2.0,2.5,0.6344621022542317,12.228587218924943,0.6890953699747722,1.18,3.18,0.8200000000000001,
+FallSittingS4,CAUCAFall,Fall sitting (unknown),CAUCAFall/4,other/unknown,development,4,,insufficient_baseline,,,,,,2.26,4.1,,
+FallBackwardsS5,CAUCAFall,standing_backward,CAUCAFall/5,standing_backward,development,5,,moving_baseline,,,0.42037928899129234,21.802129042296286,0.5054200808207194,0.75,3.85,,
+FallForwardS5,CAUCAFall,standing_forward,CAUCAFall/5,standing_forward,development,5,,estimated,1.25,1.75,0.2014228582382202,14.318064659016397,0.3851872238020102,1.94,3.66,-0.69,
+FallLeftS5,CAUCAFall,standing_sideways,CAUCAFall/5,standing_sideways,development,5,,moving_baseline,,,0.36995553970336914,17.009194785495243,0.42976001103719075,1.97,4.49,,
+FallRightS5,CAUCAFall,standing_sideways,CAUCAFall/5,standing_sideways,development,5,,estimated,3.15,3.65,0.31454920768737793,4.861079507747321,0.4992251515388489,2.8,4.8,0.3500000000000001,
+FallSittingS5,CAUCAFall,Fall sitting (unknown),CAUCAFall/5,other/unknown,development,5,,insufficient_baseline,,,,,,1.88,4.32,,
+FallBackwardsS6,CAUCAFall,standing_backward,CAUCAFall/6,standing_backward,reserve,6,,moving_baseline,,,0.6078734715779622,22.132968923101945,0.6269310633341472,2.22,5.92,,
+FallForwardS6,CAUCAFall,standing_forward,CAUCAFall/6,standing_forward,reserve,6,,estimated,1.5,2.0,0.17899450461069744,15.901333392185096,0.36659885942935944,2.36,5.2,-0.8599999999999999,
+FallLeftS6,CAUCAFall,standing_sideways,CAUCAFall/6,standing_sideways,reserve,6,,moving_baseline,,,0.3058771292368571,8.042933695828909,0.49441242615381875,1.08,3.64,,
+FallRightS6,CAUCAFall,standing_sideways,CAUCAFall/6,standing_sideways,reserve,6,,moving_baseline,,,0.32206452687581383,0.599972201223711,0.5442729791005453,2.9,5.12,,
+FallSittingS6,CAUCAFall,Fall sitting (unknown),CAUCAFall/6,other/unknown,reserve,6,,estimated,2.9,3.4,0.5815609614054362,6.0066467437973365,0.46929731369018557,2.98,6.02,-0.08000000000000007,
+FallBackwardsS7,CAUCAFall,standing_backward,CAUCAFall/7,standing_backward,development,7,,moving_baseline,,,0.5243897596995036,23.114665886153013,0.4759528636932373,3.09,5.55,,
+FallForwardS7,CAUCAFall,standing_forward,CAUCAFall/7,standing_forward,development,7,,moving_baseline,,,0.2510635534922282,11.988817118371283,0.3888425866762797,0.78,2.64,,
+FallLeftS7,CAUCAFall,standing_sideways,CAUCAFall/7,standing_sideways,development,7,,no_sustained_deviation,,,0.42482357025146483,24.706335310915424,0.4689551671346029,2.36,4.38,,
+FallRightS7,CAUCAFall,standing_sideways,CAUCAFall/7,standing_sideways,development,7,,estimated,0.75,1.25,0.6511058171590169,2.225655602280189,0.7547038555145263,1.03,3.09,-0.28,
+FallSittingS7,CAUCAFall,Fall sitting (unknown),CAUCAFall/7,other/unknown,development,7,,unstable_identity_baseline,,,,,,1.08,4.16,,
+FallBackwardsS8,CAUCAFall,standing_backward,CAUCAFall/8,standing_backward,development,8,,estimated,1.9,2.4,0.3607458591461182,10.362510457614395,0.4893523057301839,1.73,4.55,0.16999999999999993,
+FallForwardS8,CAUCAFall,standing_forward,CAUCAFall/8,standing_forward,development,8,,moving_baseline,,,0.2029553254445394,6.033061645744967,0.38566296895345054,0.71,2.55,,
+FallLeftS8,CAUCAFall,standing_sideways,CAUCAFall/8,standing_sideways,development,8,,moving_baseline,,,0.45173412958780923,11.460529811715384,0.5477822462717692,1.0,3.4,,
+FallRightS8,CAUCAFall,standing_sideways,CAUCAFall/8,standing_sideways,development,8,,insufficient_baseline,,,,,,1.58,3.68,,
+FallSittingS8,CAUCAFall,Fall sitting (unknown),CAUCAFall/8,other/unknown,development,8,,moving_baseline,,,0.5138022899627686,26.084942607954734,0.45771640141805015,2.25,5.55,,
+FallBackwardsS9,CAUCAFall,standing_backward,CAUCAFall/9,standing_backward,reserve,9,,moving_baseline,,,0.6330666542053223,7.35803847346618,0.7518520037333171,1.66,5.08,,
+FallForwardS9,CAUCAFall,standing_forward,CAUCAFall/9,standing_forward,reserve,9,,moving_baseline,,,0.21182233492533367,7.948383993422569,0.39578942358493807,1.25,3.45,,
+FallLeftS9,CAUCAFall,standing_sideways,CAUCAFall/9,standing_sideways,reserve,9,,moving_baseline,,,0.29677521387736,4.722315226165193,0.44656004905700686,0.92,4.32,,
+FallRightS9,CAUCAFall,standing_sideways,CAUCAFall/9,standing_sideways,reserve,9,,estimated,1.75,2.25,0.35210409164428713,1.2913604245345724,0.5518558025360107,1.5,3.56,0.25,
+FallSittingS9,CAUCAFall,Fall sitting (unknown),CAUCAFall/9,other/unknown,reserve,9,,no_sustained_deviation,,,0.6437500317891439,8.541162341134273,0.5160565376281738,1.54,5.0,,

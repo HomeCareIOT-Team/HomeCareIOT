@@ -1,0 +1,8 @@
+﻿dataset,fall_type,clips,subjects,subject_ids,pending_interval_review,interval_clear_clips,interval_clear_subjects,status,fewer_than_10_clips
+GMDCSA24,standing_forward,16,4,1 2 3 4,13,3,2,coverage_only_not_validated,False
+GMDCSA24,standing_backward,18,3,1 2 3,15,3,1,untested,False
+GMDCSA24,standing_sideways,13,4,1 2 3 4,11,2,2,coverage_only_not_validated,False
+GMDCSA24,from_sitting_chair,7,2,1 4,7,0,0,untested,True
+GMDCSA24,from_bed,12,3,2 3 4,11,1,1,untested,False
+GMDCSA24,from_elevated_standing,1,1,4,1,0,0,untested,True
+GMDCSA24,other/unknown,12,3,1 2 3,11,1,1,excluded_unknown,False

@@ -1,4 +1,6 @@
 # Ignore labeled data
+# Private laptop webcam recording sessions
+/outputs/webcam_*/
 /labeled/
 /aruba_cleaned.csv/
 # Keep fall detection datasets
