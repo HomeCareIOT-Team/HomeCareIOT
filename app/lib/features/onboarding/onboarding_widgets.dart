@@ -7,6 +7,7 @@ import '../../theme/raaey_colors.dart';
 import '../../theme/raaey_theme.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
+import '../../widgets/language.dart';
 
 /// Turns Arabic-Indic digits (٠-٩) into 0-9 and drops everything else, so a
 /// number or code typed on an Arabic keyboard reads the same.
@@ -81,6 +82,7 @@ class OnboardingPage extends StatelessWidget {
     this.busy = false,
     this.secondary,
     this.onBack,
+    this.showLanguage = false,
     this.large = false,
     this.showLogo = true,
   });
@@ -97,6 +99,9 @@ class OnboardingPage extends StatelessWidget {
   final bool busy;
   final Widget? secondary;
   final VoidCallback? onBack;
+
+  /// Lets people change the language before they can reach Settings.
+  final bool showLanguage;
 
   /// Bigger type for Mom's app.
   final bool large;
@@ -125,6 +130,8 @@ class OnboardingPage extends StatelessWidget {
                             onTap: onBack!,
                             label: MaterialLocalizations.of(context).backButtonTooltip,
                           ),
+                        const Spacer(),
+                        if (showLanguage) LanguageButton(large: large),
                       ],
                     ),
                   ),
@@ -294,12 +301,16 @@ OutlineInputBorder _border(Color color, double radius) => OutlineInputBorder(
 class PhoneField extends StatelessWidget {
   const PhoneField({
     super.key,
+    this.autofocus = true,
+    this.autofillHints = const [AutofillHints.telephoneNumberNational],
     required this.controller,
     required this.onSubmitted,
     required this.hasError,
     this.onEdited,
   });
 
+  final bool autofocus;
+  final List<String> autofillHints;
   final TextEditingController controller;
   final VoidCallback onSubmitted;
   final bool hasError;
@@ -314,9 +325,9 @@ class PhoneField extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: TextField(
         controller: controller,
-        autofocus: true,
+        autofocus: autofocus,
         keyboardType: TextInputType.phone,
-        autofillHints: const [AutofillHints.telephoneNumberNational],
+        autofillHints: autofillHints,
         inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩ ]')), LengthLimitingTextInputFormatter(14)],
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => onSubmitted(),
@@ -399,6 +410,8 @@ class CodeField extends StatelessWidget {
 class NameField extends StatelessWidget {
   const NameField({
     super.key,
+    this.autofocus = true,
+    this.autofillHints = const [AutofillHints.givenName],
     required this.controller,
     required this.hint,
     required this.onSubmitted,
@@ -406,6 +419,8 @@ class NameField extends StatelessWidget {
     required this.hasError,
   });
 
+  final bool autofocus;
+  final List<String> autofillHints;
   final TextEditingController controller;
   final String hint;
   final VoidCallback onSubmitted;
@@ -416,9 +431,9 @@ class NameField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextField(
       controller: controller,
-      autofocus: true,
+      autofocus: autofocus,
       textCapitalization: TextCapitalization.words,
-      autofillHints: const [AutofillHints.givenName],
+      autofillHints: autofillHints,
       inputFormatters: [LengthLimitingTextInputFormatter(40)],
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => onSubmitted(),

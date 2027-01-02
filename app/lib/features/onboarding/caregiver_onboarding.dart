@@ -13,11 +13,13 @@ import '../../utils/formatters.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import 'onboarding_widgets.dart';
+import 'person_page.dart';
 
-enum _Step { welcome, phone, code, name, link }
+enum _Step { welcome, phone, code, name, person, link }
 
 /// First launch of the caregiver app: welcome, mobile number, the code sent
-/// by SMS, then the code that links Mom's phone.
+/// by SMS, both names, then the code that links the phone of the person cared
+/// for.
 class CaregiverOnboarding extends StatefulWidget {
   const CaregiverOnboarding({super.key});
 
@@ -135,10 +137,14 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
   Future<void> _afterSignIn() async {
     final service = AppScope.read(context).service;
     if (service is! LiveRaaeyService) return _go(_Step.link);
+    final state = AppScope.read(context);
     String? name;
     final s = AppStrings.of(context);
-    if (await _call(() async => name = await service.myName(), wrongCode: s.somethingWrong)) {
-      name == null ? _go(_Step.name) : await _linkOrFinish(service);
+    if (await _call(() async {
+      name = await service.myName();
+      await state.loadPerson();
+    }, wrongCode: s.somethingWrong)) {
+      name == null ? _go(_Step.name) : await _askPerson();
     } else if (mounted) {
       // Signed in already, and the name step works without the answer.
       _go(_Step.name);
@@ -151,12 +157,16 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
     if (name.isEmpty) return setState(() => _error = s.nameMissing);
     final service = AppScope.read(context).service as LiveRaaeyService;
     if (await _call(() => service.saveMyName(name), wrongCode: s.somethingWrong)) {
-      await _linkOrFinish(service);
+      await _askPerson();
     }
   }
 
+  Future<void> _askPerson() async =>
+      AppScope.read(context).person.isKnown ? await _linkOrFinish() : _go(_Step.person);
+
   /// Someone signing in again doesn't have to link the same phone again.
-  Future<void> _linkOrFinish(LiveRaaeyService service) async {
+  Future<void> _linkOrFinish() async {
+    final service = AppScope.read(context).service as LiveRaaeyService;
     LinkedDevice? phone;
     try {
       phone = await service.momPhone();
@@ -243,6 +253,7 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
             FieldError(_error),
           ],
         ),
+      _Step.person => PersonPage(onDone: _linkOrFinish),
       _Step.link => LinkMomPage(
           onDone: () => AppScope.read(context).finishSignIn(),
         ),
@@ -263,6 +274,7 @@ class _Welcome extends StatelessWidget {
       body: s.welcomeBody,
       primaryLabel: s.getStarted,
       onPrimary: onStart,
+      showLanguage: true,
       showLogo: false,
       children: [
         const SizedBox(height: 12),

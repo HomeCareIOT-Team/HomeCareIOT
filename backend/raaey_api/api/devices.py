@@ -18,7 +18,7 @@ from raaey_api.dependencies import (
 )
 from raaey_api.errors import ApiError
 from raaey_api.live import Topic, announce
-from raaey_api.models import Device, DeviceKind, Home, HomeMember, LinkCode, User
+from raaey_api.models import Device, DeviceKind, Gender, Home, HomeMember, LinkCode, User
 from raaey_api.security import hash_token, new_device_key
 
 router = APIRouter(prefix="/device", tags=["devices"])
@@ -47,6 +47,7 @@ class DeviceHome(BaseModel):
     kind: DeviceKind
     paused: bool
     parent_name: str | None
+    parent_gender: Gender | None
     timezone: str
     # In alert order. Only Mom's phone gets these, so she can call.
     caregivers: list[Contact]
@@ -122,6 +123,7 @@ async def get_my_home(device: CurrentDevice, db: Db) -> DeviceHome:
         kind=device.kind,
         paused=device.paused,
         parent_name=home.parent_name,
+        parent_gender=home.parent_gender,
         timezone=home.timezone,
         caregivers=contacts,
     )

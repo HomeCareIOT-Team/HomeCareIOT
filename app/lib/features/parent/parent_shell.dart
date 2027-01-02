@@ -13,6 +13,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/decor.dart';
+import '../../widgets/language.dart';
 import '../../widgets/top_blend.dart';
 import '../caregiver/alert_sheet.dart' show SuccessBadge;
 
@@ -152,6 +153,8 @@ class _ParentHome extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            const LanguageButton(large: true),
           ],
         ),
         const SizedBox(height: 24),

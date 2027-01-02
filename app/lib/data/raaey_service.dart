@@ -1,4 +1,5 @@
 import '../models/care_models.dart';
+import '../models/cared_for.dart';
 import '../models/home_status.dart';
 
 /// Everything the two apps need from the Raaey backend.
@@ -68,6 +69,10 @@ abstract class LiveRaaeyService implements RaaeyService {
   /// Mom's phone as the backend knows it now. Null when none is linked.
   Future<LinkedDevice?> momPhone();
   Future<void> saveMyName(String name);
+
+  /// Who this caregiver cares for.
+  Future<CaredFor> person();
+  Future<void> savePerson(CaredFor person);
   Future<void> signOut();
   void dispose();
 }

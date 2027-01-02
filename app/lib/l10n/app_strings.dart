@@ -1,19 +1,24 @@
 import 'package:flutter/widgets.dart';
 
+import '../models/cared_for.dart';
 import '../utils/formatters.dart';
 
-/// All user-facing copy, in Egyptian Arabic (default) and English.
+/// All user-facing copy, in English (default) and Egyptian Arabic.
 ///
 /// Every getter is abstract, so a string missing from either language is a
 /// compile error. Copy is taken from the Raaey v2 prototype.
 abstract class AppStrings {
-  const AppStrings();
+  const AppStrings([this.person = CaredFor.sample]);
 
   static AppStrings of(BuildContext context) =>
-      forLanguage(Localizations.localeOf(context).languageCode);
+      forLanguage(Localizations.localeOf(context).languageCode, CaredForScope.of(context));
 
-  static AppStrings forLanguage(String code) =>
-      code == 'ar' ? const AppStringsAr() : const AppStringsEn();
+  static AppStrings forLanguage(String code, [CaredFor person = CaredFor.sample]) =>
+      code == 'ar' ? AppStringsAr(person) : AppStringsEn(person);
+
+  /// Who the texts are about.
+  final CaredFor person;
+  bool get _unnamed => person.name == null && !person.isSample;
 
   bool get isArabic;
   String get appName;
@@ -324,6 +329,19 @@ abstract class AppStrings {
   String get routineLocalNote;
   String get toastRoutineSavedHere;
   String get toastMomNumber;
+  String get personTitle;
+  String get personBody;
+  String get personHint;
+  String get personMissing;
+  String get genderLabel;
+  String get genderMissing;
+  String get woman;
+  String get man;
+  String get personPhoneLabel;
+  String get personPhoneBody;
+  String get settingsPerson;
+  String get addDetails;
+  String get save;
   String get linkedTitle;
   String get switchNote;
   String devicesOnline(int online, int all);
@@ -355,31 +373,49 @@ abstract class AppStrings {
 }
 
 class AppStringsEn extends AppStrings {
-  const AppStringsEn();
+  const AppStringsEn([super.person]);
+
+  /// The name, at the start of a sentence and inside one.
+  String get _nameFirst => person.name ?? (person.isSample ? 'Mom' : 'Your loved one');
+  String get _who => person.name ?? (person.isSample ? 'Mom' : 'your loved one');
+
+  /// ", Mom" when speaking to them, or nothing without a name.
+  String get _hey => _unnamed ? '' : ', $_who';
+  String _g(String she, String he, String they) => switch (person.gender) {
+        Gender.female => she,
+        Gender.male => he,
+        null => they,
+      };
+  String get _she => _g('she', 'he', 'they');
+  String get _sheFirst => _g('She', 'He', 'They');
+  String get _shes => _g("she's", "he's", "they're");
+  String get _her => _g('her', 'him', 'them');
+  String get _hers => _g('her', 'his', 'their');
+  String get _hersFirst => _g('Her', 'His', 'Their');
 
   @override bool get isArabic => false;
   @override String get appName => 'Raaey';
 
-  @override String get brandTag => 'Peace of mind for Mom';
-  @override String get heroEyebrow => 'Mom · Living room';
-  @override String get heroOk => 'Mom is doing well';
+  @override String get brandTag => _unnamed ? 'Peace of mind for your family' : 'Peace of mind for $_who';
+  @override String get heroEyebrow => '$_nameFirst · Living room';
+  @override String get heroOk => '$_nameFirst is doing well';
   @override String get heroOkSub => 'Moved 3 minutes ago. All sensors are connected.';
   @override String get routineVal => '92%';
-  @override String get routineLbl => 'Her routine today matches a usual day';
+  @override String get routineLbl => '$_hersFirst routine today matches a usual day';
   @override String get heroAlertBtn => 'Check now';
   @override String get fallTitle => 'Possible fall';
   @override String get fallSub => 'Living room · 10:20 am. No movement for 2 minutes.';
-  @override String get helpTitle => 'Mom asked for help';
-  @override String get helpSub => 'From her phone · just now';
+  @override String get helpTitle => '$_nameFirst asked for help';
+  @override String get helpSub => 'From $_hers phone · just now';
   @override String get medStrip => '2:00 pm medicine not confirmed yet';
-  @override String get medStripSub => "We'll remind her again at 2:15";
-  @override String get medStripSent => 'Reminder sent to her phone · just now';
-  @override String get remind => 'Remind her';
+  @override String get medStripSub => "We'll remind $_her again at 2:15";
+  @override String get medStripSent => 'Reminder sent to $_hers phone · just now';
+  @override String get remind => 'Remind $_her';
   @override String get reminded => 'Sent';
-  @override String get toastReminderSent => "Reminder sent to Mom's phone";
+  @override String get toastReminderSent => "Reminder sent to $_who's phone";
   @override String get rooms => 'Rooms';
   @override String get roomLiving => 'Living room';
-  @override String get roomLivingSub => 'Mom is here · sitting';
+  @override String get roomLivingSub => '$_nameFirst is here · sitting';
   @override String get watch => 'Watch';
   @override String get roomBedroom => 'Bedroom';
   @override String get roomBedroomSub => 'Last visit 7:10 am';
@@ -392,7 +428,7 @@ class AppStringsEn extends AppStrings {
   @override String get ev1 => 'Woke up';
   @override String get ev1d => 'Bedroom · 7:05 am';
   @override String get ev2 => 'Took morning medicine';
-  @override String get ev2d => 'Confirmed by Mom · 9:00 am';
+  @override String get ev2d => 'Confirmed by $_who · 9:00 am';
   @override String get ev3 => 'Made breakfast';
   @override String get ev3d => 'Kitchen · 9:20 am';
   @override String get ev4 => 'Moved to the living room';
@@ -418,7 +454,7 @@ class AppStringsEn extends AppStrings {
   @override String get allQuietSub => "We'll tell you right away if anything changes.";
   @override String get resolvedHeading => 'Resolved';
   @override String get past1 => 'Long stay in the bathroom';
-  @override String get past1d => 'Yesterday · 25 min · she was fine';
+  @override String get past1d => 'Yesterday · 25 min · $_she ${_g('was', 'was', 'were')} fine';
   @override String get past2 => 'Possible fall · test';
   @override String get past2d => 'Oct 22 · test alert';
   @override String get emergency => 'Emergency numbers';
@@ -428,29 +464,29 @@ class AppStringsEn extends AppStrings {
   @override String get gas => 'Gas';
   @override String get fallTime => 'Today · 10:20 am';
   @override String get helpTime => 'Today · just now';
-  @override String get sheetLocation => 'Living room · Mom';
+  @override String get sheetLocation => 'Living room · $_nameFirst';
   @override String get why => "Why you're seeing this";
-  @override String get why1 => 'Her phone detected a hard impact';
+  @override String get why1 => '$_hersFirst phone detected a hard impact';
   @override String get why2 => 'No movement for 2 minutes';
-  @override String get whyHelp => 'She pressed “I need help” on her phone';
+  @override String get whyHelp => '$_sheFirst pressed “I need help” on $_hers phone';
   @override String get confidence => 'Medium confidence. A fall is not confirmed.';
-  @override String get callMom => 'Call Mom now';
+  @override String get callMom => 'Call $_who now';
   @override String get callAmbulance => 'Call ambulance · 123';
   @override String get whatsapp => 'Tell the family on WhatsApp';
-  @override String get falseAlarm => "False alarm, she's fine";
+  @override String get falseAlarm => 'False alarm, $_shes fine';
   @override String get resolvedTitle => 'Marked as resolved';
   @override String get resolvedSub => "We'll keep watching and tell you if anything changes.";
   @override String get done => 'Done';
 
   @override String get activityTitle => 'This week';
-  @override String get activitySub => "Compared with Mom's usual routine.";
+  @override String get activitySub => "Compared with $_who's usual routine.";
   @override String get stabilityLabel => 'Routine stability';
-  @override String get stabilitySub => 'Her days look steady and close to normal.';
+  @override String get stabilitySub => '$_hersFirst days look steady and close to normal.';
   @override String get sleep => 'Sleep';
   @override String get sleepSub => 'Hours per night';
   @override String get laterBedtime => 'Later bedtime';
   @override String get insightTitle => 'Going to bed later this week';
-  @override String get insightBody => 'She went to bed about 40 minutes later than usual on 3 nights.';
+  @override String get insightBody => '$_sheFirst went to bed about 40 minutes later than usual on 3 nights.';
 
   @override String get devicesTitle => 'Devices';
   @override String get devicesSub => '4 connected · all working';
@@ -462,7 +498,7 @@ class AppStringsEn extends AppStrings {
   @override String get sensor2d => 'Battery 82%';
   @override String get sensor3 => 'Bathroom door sensor';
   @override String get sensor3d => 'Battery 64%';
-  @override String get sensor4 => "Mom's phone";
+  @override String get sensor4 => "$_nameFirst's phone";
   @override String get sensor4d => 'Simple mode · battery 71%';
   @override String get addSensor => 'Add a sensor';
 
@@ -473,11 +509,11 @@ class AppStringsEn extends AppStrings {
   @override String get contactsValue => 'Ahmed, then Sara, then 123';
   @override String get settingsQuiet => 'Quiet hours';
   @override String get quietValue => '11 pm – 6 am';
-  @override String get settingsMomPhone => "Mom's phone";
+  @override String get settingsMomPhone => "$_nameFirst's phone";
   @override String get momPhoneValue => 'Simple mode · connected';
   @override String get settingsEmergency => 'Emergency numbers';
   @override String get emergencyValue => '123 · 122 · 180 · 129';
-  @override String get settingsRoutine => "Mom's routine";
+  @override String get settingsRoutine => "$_nameFirst's routine";
   @override String get routineItemsSuffix => ' items';
 
   @override String get navHome => 'Home';
@@ -486,7 +522,7 @@ class AppStringsEn extends AppStrings {
   @override String get navDevices => 'Devices';
 
   @override String get parentConnected => 'Connected to Ahmed';
-  @override String get parentGreeting => 'Good morning, Mom';
+  @override String get parentGreeting => 'Good morning$_hey';
   @override String get parentDate => 'Monday, October 26';
   @override String get parentNextMed => 'Next medicine';
   @override String get parentMedValue => 'Concor 5 mg · 2:00 pm';
@@ -495,7 +531,7 @@ class AppStringsEn extends AppStrings {
   @override String get parentCallAhmed => 'Call Ahmed';
   @override String get parentHelp => 'I need help';
   @override String get parentEmergency => 'Emergency';
-  @override String get parentPromptTitle => 'Are you okay, Mom?';
+  @override String get parentPromptTitle => 'Are you okay$_hey?';
   @override String get parentPromptBody => "You haven't moved for a little while.";
   @override String get parentFine => "Yes, I'm fine";
   @override String get parentCalling => 'Calling';
@@ -503,7 +539,7 @@ class AppStringsEn extends AppStrings {
   @override String get parentSentTitle => 'Ahmed knows';
   @override String get parentSentBody => "We told him you need help. He'll call you now.";
   @override String get back => 'Back';
-  @override String get voiceGreeting => 'Good morning, Hajja Souad';
+  @override String get voiceGreeting => 'Good morning$_hey';
   @override String get voicePrompt => "It's time for your mid-morning medicine. Have you taken it?";
   @override String get voiceSpeaking => 'Raaey is speaking…';
   @override String get voiceTook => 'I took my medicine';
@@ -520,8 +556,8 @@ class AppStringsEn extends AppStrings {
   @override String get demoSendReminder => 'Send medicine reminder';
   @override String get demoReset => 'Reset';
 
-  @override String get routineTitle => "Mom's routine";
-  @override String get routineSub => 'Raaey reminds her on her phone at these times and tells you if she misses one.';
+  @override String get routineTitle => "$_nameFirst's routine";
+  @override String get routineSub => 'Raaey reminds $_her on $_hers phone at these times and tells you if something is missed.';
   @override String get routineNext => 'Next';
   @override String get routineDaily => 'Every day';
   @override String get routineAdd => 'Add to routine';
@@ -531,14 +567,14 @@ class AppStringsEn extends AppStrings {
   @override String get routineName => 'Name';
   @override String get routineTime => 'Time';
   @override String get routineDays => 'Days';
-  @override String get routineRemind => 'Remind her on her phone';
+  @override String get routineRemind => 'Remind $_her on $_hers phone';
   @override String get routineRemindSub => 'Voice reminder with “I took it” and “Later”';
   @override String get routineSave => 'Save';
   @override String get routineDelete => 'Remove from routine';
-  @override String get routineHome => "Mom's routine";
+  @override String get routineHome => "$_nameFirst's routine";
   @override String get routineNextPrefix => 'Next: ';
   @override String get routineNoReminder => 'No reminder';
-  @override String get toastRoutineSaved => "Routine updated on Mom's phone";
+  @override String get toastRoutineSaved => "Routine updated on $_who's phone";
   @override String get toastRoutineDeleted => 'Removed from routine';
   @override String get toastSaveFailed => "Couldn't save. Check your internet connection.";
   @override String get loading => 'Loading…';
@@ -547,7 +583,7 @@ class AppStringsEn extends AppStrings {
   @override String get failedTitle => 'Something went wrong';
   @override String get failedBody => "Raaey couldn't load the latest information. Try again in a moment.";
   @override String get tryAgain => 'Try again';
-  @override String get welcomeBody => 'Raaey looks after Mom at home and tells you the moment she needs you.';
+  @override String get welcomeBody => 'Raaey looks after the people you love at home and tells you the moment they need you.';
   @override String get getStarted => 'Get started';
   @override String get phoneTitle => 'Your mobile number';
   @override String get phoneBody => "We'll text you a code to sign in.";
@@ -558,24 +594,24 @@ class AppStringsEn extends AppStrings {
   @override String get codeWrong => "That code isn't right. Check the message and try again.";
   @override String get resendCode => 'Resend code';
   @override String get changeNumber => 'Change number';
-  @override String get linkTitle => "Link Mom's phone";
-  @override String get linkBody => "On Mom's phone, open the راعي ماما app and enter this code. You only need to do this once.";
+  @override String get linkTitle => "Link $_who's phone";
+  @override String get linkBody => "On $_who's phone, open the Raaey Parent app and enter this code. You only need to do this once.";
   @override String get linkValid => 'The code works for 30 minutes.';
   @override String get linkDone => 'Done';
   @override String get linkLater => "I'll do it later";
-  @override String get linkWaiting => "Waiting for Mom's phone to connect…";
+  @override String get linkWaiting => "Waiting for $_who's phone to connect…";
   @override String get linkExpired => 'This code has expired.';
   @override String get linkNewCode => 'Get a new code';
-  @override String get momConnectedTitle => "Mom's phone is connected";
-  @override String get momConnectedBody => "You'll get an alert here when she asks for help.";
+  @override String get momConnectedTitle => "$_nameFirst's phone is connected";
+  @override String get momConnectedBody => "You'll get an alert here when $_she ${_g('asks', 'asks', 'ask')} for help.";
   @override String get recaptchaNotice => 'Protected by reCAPTCHA. Google\'s terms apply:';
   @override String get recaptchaPrivacy => 'Privacy Policy';
   @override String get recaptchaTerms => 'Terms of Service';
   @override String get settingsSignOut => 'Sign out';
   @override String get signOutTitle => 'Sign out of Raaey?';
-  @override String get signOutBody => "Mom's routine stays saved. You'll sign in again with your mobile number.";
+  @override String get signOutBody => "$_nameFirst's routine stays saved. You'll sign in again with your mobile number.";
   @override String get cancelAction => 'Cancel';
-  @override String get parentWelcomeTitle => 'Welcome, Mom';
+  @override String get parentWelcomeTitle => 'Welcome to Raaey';
   @override String get parentWelcomeBody => 'Ask your son or daughter for the code in their Raaey app, then type it here.';
   @override String get parentLinkButton => 'Connect';
   @override String get parentCodeWrong => "This code isn't right. Ask for the code again.";
@@ -602,17 +638,17 @@ class AppStringsEn extends AppStrings {
   @override String get listSeparator => ', ';
 
   @override String get ahmed => 'Ahmed';
-  @override String get mom => 'Mom';
+  @override String get mom => _nameFirst;
   @override String get calling => 'Calling';
   @override String get justNow => 'just now';
   @override String get close => 'Close';
   @override String get logCall => 'Called';
   @override String get logByCaregiver => 'By Ahmed';
-  @override String get logByParent => 'By Mom';
+  @override String get logByParent => 'By $_who';
   @override String get logReminder => 'Medicine reminder sent';
-  @override String get logLater => 'Mom asked to be reminded later';
-  @override String get logHelp => 'Mom asked for help';
-  @override String get logFine => "Mom said she's fine";
+  @override String get logLater => '$_nameFirst asked to be reminded later';
+  @override String get logHelp => '$_nameFirst asked for help';
+  @override String get logFine => '$_nameFirst said $_shes fine';
   @override String get logMedTaken => 'Took afternoon medicine';
   @override String get logFamily => 'Family notified on WhatsApp';
   @override String get logFalseAlarm => 'Alert marked as false alarm';
@@ -620,19 +656,19 @@ class AppStringsEn extends AppStrings {
 
   @override String get sampleNote => "Example only. The sensors aren't connected yet.";
   @override String get noScore => '—';
-  @override String get liveScoreSub => 'Her routine score will show here once the sensors are connected.';
-  @override String get liveEyebrow => 'Mom';
+  @override String get liveScoreSub => '$_hersFirst routine score will show here once the sensors are connected.';
+  @override String get liveEyebrow => _nameFirst;
   @override String get keepOpen => "Keep the app open. For now, alerts only show while it's open.";
   @override String get disconnectedTitle => 'No connection';
   @override String get disconnectedBody => "Alerts can't reach this phone right now. Trying again…";
-  @override String get momPhoneMissing => "Mom's phone isn't linked yet.";
+  @override String get momPhoneMissing => "$_nameFirst's phone isn't linked yet.";
   @override String get momPhoneOnline => 'Connected now';
   @override String get neverSeen => 'Not connected yet';
   @override String get cameraName => 'Camera';
   @override String get notSetUp => 'Not available yet';
   @override String get onlyYou => 'You';
   @override String get someone => 'your family';
-  @override String get eveningGreeting => 'Good evening, Mom';
+  @override String get eveningGreeting => 'Good evening$_hey';
   @override String get noMedicine => 'Nothing added yet';
   @override String get livePromptBody => 'You may have fallen. Tell us how you are.';
   @override String get helpSendingTitle => 'Sending your request…';
@@ -642,18 +678,31 @@ class AppStringsEn extends AppStrings {
   @override String get helpSeenTitle => 'Your request was seen';
   @override String get urgentCall => "If it's urgent, call 123.";
   @override String get whyFallLive => 'The camera saw a possible fall';
-  @override String get fallUnconfirmed => 'A fall is not confirmed. Check on her.';
-  @override String get handled => "She's been taken care of";
-  @override String get sheMayBeFine => "She said she's fine";
+  @override String get fallUnconfirmed => 'A fall is not confirmed. Check on $_her.';
+  @override String get handled => "$_sheFirst${_g('\'s', '\'s', '\'ve')} been taken care of";
+  @override String get sheMayBeFine => '$_sheFirst said $_shes fine';
   @override String get nothingYet => 'Nothing here yet';
   @override String get nameTitle => "What's your name?";
-  @override String get nameBody => 'Mom sees it on her phone, so she knows who to call.';
+  @override String get nameBody => 'The person you care for sees it on their phone, so they know who to call.';
   @override String get nameHint => 'e.g. Ahmed';
   @override String get nameMissing => 'Enter your name.';
   @override String get tooManyTries => 'Too many tries. Wait a little, then try again.';
-  @override String get routineLocalNote => "Saved on this phone only. Reminders on Mom's phone aren't available yet.";
+  @override String get routineLocalNote => "Saved on this phone only. Reminders on $_who's phone aren't available yet.";
   @override String get toastRoutineSavedHere => 'Saved on this phone';
-  @override String get toastMomNumber => "Raaey doesn't have Mom's number yet. Call her from your contacts.";
+  @override String get toastMomNumber => "Add $_who's number in Settings to call from here.";
+  @override String get personTitle => 'Who are you caring for?';
+  @override String get personBody => 'Use the name you call them. Both apps will show it.';
+  @override String get personHint => 'e.g. Mom, Dad or Souad';
+  @override String get personMissing => 'Enter a name.';
+  @override String get genderLabel => 'So Raaey uses the right words';
+  @override String get genderMissing => 'Choose woman or man.';
+  @override String get woman => 'Woman';
+  @override String get man => 'Man';
+  @override String get personPhoneLabel => 'Their mobile number (optional)';
+  @override String get personPhoneBody => 'So you can call straight from an alert.';
+  @override String get settingsPerson => 'Who you care for';
+  @override String get addDetails => 'Add their name and number';
+  @override String get save => 'Save';
   @override String get linkedTitle => 'Your phone is connected';
   @override String get switchNote => "This switch doesn't control a real camera yet.";
   @override String devicesOnline(int online, int all) => '$online of $all connected';
@@ -661,15 +710,15 @@ class AppStringsEn extends AppStrings {
   @override String callPerson(String name) => 'Call $name';
   @override String helpWaiting(String name) => "Waiting for $name to see it.";
   @override String helpSeenBy(String name) => '$name knows you need help.';
-  @override String momPhoneSeen(String when) => "Mom's phone was last connected $when.";
+  @override String momPhoneSeen(String when) => "$_nameFirst's phone was last connected $when.";
   @override String lastSeen(String when) => 'Last connected $when';
   @override String minutesAgo(int n) => '$n min ago';
   @override String hoursAgo(int n) => '$n h ago';
   @override String daysAgo(int n) => '$n days ago';
   @override String logByPerson(String name) => 'By $name';
   @override String callFailed(String number) => "Couldn't open the phone. Dial $number.";
-  @override String fallMessage(String when) => 'Raaey noticed a possible fall at Mom\'s home ($when). It is not confirmed.';
-  @override String helpMessage(String when) => 'Mom asked for help ($when).';
+  @override String fallMessage(String when) => "Raaey noticed a possible fall at $_who's home ($when). It is not confirmed.";
+  @override String helpMessage(String when) => '$_nameFirst asked for help ($when).';
 
   @override String get sampleClock => '10:24';
   @override String get numAmbulance => '123';
@@ -683,31 +732,40 @@ class AppStringsEn extends AppStrings {
 }
 
 class AppStringsAr extends AppStrings {
-  const AppStringsAr();
+  const AppStringsAr([super.person]);
+
+  String get _who => person.name ?? (person.isSample ? 'ماما' : 'اللي بترعاه');
+
+  /// " يا ماما" when speaking to them, or nothing without a name.
+  String get _hey => _unnamed ? '' : ' يا $_who';
+
+  /// The words for a woman or a man. Without an answer, the masculine form is
+  /// the one Arabic uses for "a person".
+  String _g(String she, String he) => person.gender == Gender.female ? she : he;
 
   @override bool get isArabic => true;
   @override String get appName => 'راعي';
 
-  @override String get brandTag => 'طمّن قلبك على ماما';
-  @override String get heroEyebrow => 'ماما · غرفة المعيشة';
-  @override String get heroOk => 'ماما بخير';
+  @override String get brandTag => _unnamed ? 'طمّن قلبك على أهلك' : 'طمّن قلبك على $_who';
+  @override String get heroEyebrow => '$_who · غرفة المعيشة';
+  @override String get heroOk => '$_who بخير';
   @override String get heroOkSub => 'آخر حركة من ٣ دقائق. كل الأجهزة متصلة.';
   @override String get routineVal => '٩٢٪';
-  @override String get routineLbl => 'روتين النهارده زي يومها المعتاد';
+  @override String get routineLbl => 'روتين النهارده زي ${_g('يومها', 'يومه')} المعتاد';
   @override String get heroAlertBtn => 'اطمّن دلوقتي';
   @override String get fallTitle => 'سقوط محتمل';
   @override String get fallSub => 'غرفة المعيشة · ١٠:٢٠ ص. مفيش حركة من دقيقتين.';
-  @override String get helpTitle => 'ماما طلبت مساعدة';
-  @override String get helpSub => 'من موبايلها · دلوقتي';
+  @override String get helpTitle => '$_who ${_g('طلبت', 'طلب')} مساعدة';
+  @override String get helpSub => 'من ${_g('موبايلها', 'موبايله')} · دلوقتي';
   @override String get medStrip => 'دوا الساعة ٢:٠٠ لسه ما اتأكدش';
-  @override String get medStripSub => 'هنفكّرها تاني الساعة ٢:١٥';
-  @override String get medStripSent => 'اتبعت تذكير لموبايلها · دلوقتي';
-  @override String get remind => 'فكّرها';
+  @override String get medStripSub => '${_g('هنفكّرها', 'هنفكّره')} تاني الساعة ٢:١٥';
+  @override String get medStripSent => 'اتبعت تذكير ${_g('لموبايلها', 'لموبايله')} · دلوقتي';
+  @override String get remind => _g('فكّرها', 'فكّره');
   @override String get reminded => 'اتبعت';
-  @override String get toastReminderSent => 'اتبعت تذكير لموبايل ماما';
+  @override String get toastReminderSent => 'اتبعت تذكير لموبايل $_who';
   @override String get rooms => 'الغرف';
   @override String get roomLiving => 'غرفة المعيشة';
-  @override String get roomLivingSub => 'ماما هنا · قاعدة';
+  @override String get roomLivingSub => '$_who هنا · $sitting';
   @override String get watch => 'شوف';
   @override String get roomBedroom => 'غرفة النوم';
   @override String get roomBedroomSub => 'آخر زيارة ٧:١٠ ص';
@@ -717,19 +775,19 @@ class AppStringsAr extends AppStrings {
   @override String get roomBathroomSub => 'آخر زيارة ١:٠٥ م';
   @override String get today => 'النهارده';
   @override String get seeAll => 'عرض الكل';
-  @override String get ev1 => 'صحيت من النوم';
+  @override String get ev1 => _g('صحيت من النوم', 'صحي من النوم');
   @override String get ev1d => 'غرفة النوم · ٧:٠٥ ص';
-  @override String get ev2 => 'خدت دوا الصبح';
-  @override String get ev2d => 'أكّدته ماما · ٩:٠٠ ص';
-  @override String get ev3 => 'حضّرت الفطار';
+  @override String get ev2 => _g('خدت دوا الصبح', 'خد دوا الصبح');
+  @override String get ev2d => '${_g('أكّدته', 'أكّده')} $_who · ٩:٠٠ ص';
+  @override String get ev3 => _g('حضّرت الفطار', 'حضّر الفطار');
   @override String get ev3d => 'المطبخ · ٩:٢٠ ص';
-  @override String get ev4 => 'راحت غرفة المعيشة';
+  @override String get ev4 => _g('راحت غرفة المعيشة', 'راح غرفة المعيشة');
   @override String get ev4d => 'غرفة المعيشة · ٩:٤٢ ص';
 
   @override String get liveBadge => 'مباشر';
   @override String get privacyChip => 'شكل الجسم بس. مفيش فيديو بيتعرض أو بيتسجّل.';
   @override String get posture => 'الوضع';
-  @override String get sitting => 'قاعدة';
+  @override String get sitting => _g('قاعدة', 'قاعد');
   @override String get movement => 'الحركة';
   @override String get low => 'قليلة';
   @override String get inRoom => 'في الغرفة';
@@ -746,7 +804,7 @@ class AppStringsAr extends AppStrings {
   @override String get allQuietSub => 'هنبلغك فورًا لو حصل أي تغيير.';
   @override String get resolvedHeading => 'اتحلّت';
   @override String get past1 => 'قعدة طويلة في الحمّام';
-  @override String get past1d => 'امبارح · ٢٥ دقيقة · كانت بخير';
+  @override String get past1d => 'امبارح · ٢٥ دقيقة · ${_g('كانت', 'كان')} بخير';
   @override String get past2 => 'سقوط محتمل · تجريبي';
   @override String get past2d => '٢٢ أكتوبر · تنبيه تجريبي';
   @override String get emergency => 'أرقام الطوارئ';
@@ -756,29 +814,29 @@ class AppStringsAr extends AppStrings {
   @override String get gas => 'الغاز';
   @override String get fallTime => 'النهارده · ١٠:٢٠ ص';
   @override String get helpTime => 'النهارده · دلوقتي';
-  @override String get sheetLocation => 'غرفة المعيشة · ماما';
+  @override String get sheetLocation => 'غرفة المعيشة · $_who';
   @override String get why => 'ليه وصلك التنبيه؟';
   @override String get why1 => 'الموبايل سجّل صدمة قوية';
   @override String get why2 => 'مفيش حركة من دقيقتين';
-  @override String get whyHelp => 'ضغطت «محتاجة مساعدة» من موبايلها';
+  @override String get whyHelp => _g('ضغطت «محتاجة مساعدة» من موبايلها', 'ضغط «محتاج مساعدة» من موبايله');
   @override String get confidence => 'درجة الثقة متوسطة. السقوط مش مؤكد.';
-  @override String get callMom => 'كلّم ماما دلوقتي';
+  @override String get callMom => 'كلّم $_who دلوقتي';
   @override String get callAmbulance => 'اتصل بالإسعاف · ١٢٣';
   @override String get whatsapp => 'بلّغ العيلة على واتساب';
-  @override String get falseAlarm => 'إنذار غلط، هي بخير';
+  @override String get falseAlarm => 'إنذار غلط، ${_g('هي', 'هو')} بخير';
   @override String get resolvedTitle => 'اتسجّل إنه اتحل';
   @override String get resolvedSub => 'هنفضل متابعين ونبلغك لو حصل أي تغيير.';
   @override String get done => 'تمام';
 
   @override String get activityTitle => 'الأسبوع ده';
-  @override String get activitySub => 'مقارنة بروتين ماما المعتاد.';
+  @override String get activitySub => 'مقارنة بروتين $_who المعتاد.';
   @override String get stabilityLabel => 'ثبات الروتين';
-  @override String get stabilitySub => 'أيامها ثابتة وقريبة من العادي.';
+  @override String get stabilitySub => '${_g('أيامها', 'أيامه')} ثابتة وقريبة من العادي.';
   @override String get sleep => 'النوم';
   @override String get sleepSub => 'ساعات كل ليلة';
   @override String get laterBedtime => 'نوم متأخر';
-  @override String get insightTitle => 'بتنام متأخر الأسبوع ده';
-  @override String get insightBody => 'نامت متأخر حوالي ٤٠ دقيقة عن العادي ٣ ليالي.';
+  @override String get insightTitle => '${_g('بتنام', 'بينام')} متأخر الأسبوع ده';
+  @override String get insightBody => '${_g('نامت', 'نام')} متأخر حوالي ٤٠ دقيقة عن العادي ٣ ليالي.';
 
   @override String get devicesTitle => 'الأجهزة';
   @override String get devicesSub => '٤ متصلة · كلها شغّالة';
@@ -790,7 +848,7 @@ class AppStringsAr extends AppStrings {
   @override String get sensor2d => 'البطارية ٨٢٪';
   @override String get sensor3 => 'حساس باب الحمّام';
   @override String get sensor3d => 'البطارية ٦٤٪';
-  @override String get sensor4 => 'موبايل ماما';
+  @override String get sensor4 => 'موبايل $_who';
   @override String get sensor4d => 'الوضع المبسّط · البطارية ٧١٪';
   @override String get addSensor => 'إضافة حساس';
 
@@ -801,11 +859,11 @@ class AppStringsAr extends AppStrings {
   @override String get contactsValue => 'أحمد، بعدين سارة، بعدين ١٢٣';
   @override String get settingsQuiet => 'ساعات الهدوء';
   @override String get quietValue => '١١ م – ٦ ص';
-  @override String get settingsMomPhone => 'موبايل ماما';
+  @override String get settingsMomPhone => 'موبايل $_who';
   @override String get momPhoneValue => 'الوضع المبسّط · متصل';
   @override String get settingsEmergency => 'أرقام الطوارئ';
   @override String get emergencyValue => '١٢٣ · ١٢٢ · ١٨٠ · ١٢٩';
-  @override String get settingsRoutine => 'روتين ماما';
+  @override String get settingsRoutine => 'روتين $_who';
   @override String get routineItemsSuffix => ' مواعيد';
 
   @override String get navHome => 'الرئيسية';
@@ -813,43 +871,43 @@ class AppStringsAr extends AppStrings {
   @override String get navAlerts => 'التنبيهات';
   @override String get navDevices => 'الأجهزة';
 
-  @override String get parentConnected => 'متصلة بأحمد';
-  @override String get parentGreeting => 'صباح الخير يا ماما';
+  @override String get parentConnected => _g('متصلة بأحمد', 'متصل بأحمد');
+  @override String get parentGreeting => 'صباح الخير$_hey';
   @override String get parentDate => 'الاثنين، ٢٦ أكتوبر';
   @override String get parentNextMed => 'الدوا الجاي';
   @override String get parentMedValue => 'كونكور ٥ مجم · ٢:٠٠ م';
   @override String get parentTook => 'خدته';
   @override String get parentTaken => 'اتاخد';
-  @override String get parentCallAhmed => 'كلّمي أحمد';
-  @override String get parentHelp => 'محتاجة مساعدة';
+  @override String get parentCallAhmed => _g('كلّمي أحمد', 'كلّم أحمد');
+  @override String get parentHelp => _g('محتاجة مساعدة', 'محتاج مساعدة');
   @override String get parentEmergency => 'طوارئ';
-  @override String get parentPromptTitle => 'إنتِ كويسة يا ماما؟';
-  @override String get parentPromptBody => 'ما اتحركتيش من شوية.';
-  @override String get parentFine => 'أيوه، أنا كويسة';
+  @override String get parentPromptTitle => '${_g('إنتِ كويسة', 'إنت كويس')}$_hey؟';
+  @override String get parentPromptBody => _g('ما اتحركتيش من شوية.', 'ما اتحركتش من شوية.');
+  @override String get parentFine => _g('أيوه، أنا كويسة', 'أيوه، أنا كويس');
   @override String get parentCalling => 'جاري الاتصال بـ';
   @override String get parentEndCall => 'إنهاء المكالمة';
   @override String get parentSentTitle => 'أحمد عرف';
-  @override String get parentSentBody => 'بلّغناه إنك محتاجة مساعدة. هيكلّمك دلوقتي.';
+  @override String get parentSentBody => 'بلّغناه إنك ${_g('محتاجة', 'محتاج')} مساعدة. هيكلّمك دلوقتي.';
   @override String get back => 'رجوع';
-  @override String get voiceGreeting => 'صباح الخير يا حاجة سعاد';
-  @override String get voicePrompt => 'ده ميعاد دوا الضحى. أخدتيه؟';
+  @override String get voiceGreeting => 'صباح الخير$_hey';
+  @override String get voicePrompt => 'ده ميعاد دوا الضحى. ${_g('أخدتيه', 'أخدته')}؟';
   @override String get voiceSpeaking => 'راعي بيتكلم…';
   @override String get voiceTook => 'أخدت الدوا';
   @override String get voiceLater => 'فكّرني بعدين';
-  @override String get voiceDoneTook => 'تمام، ربنا يديكي الصحة. هقول لأحمد.';
+  @override String get voiceDoneTook => 'تمام، ربنا ${_g('يديكي', 'يديك')} الصحة. هقول لأحمد.';
   @override String get voiceDoneLater => 'حاضر، هفكّرك كمان نص ساعة.';
   @override String get replay => 'إعادة';
   @override String get volume => 'الصوت';
 
   @override String get demoTitle => 'أدوات العرض';
   @override String get demoCaregiver => 'مقدّم الرعاية';
-  @override String get demoParent => 'الوالدة';
+  @override String get demoParent => 'الأهل';
   @override String get demoSimulateFall => 'محاكاة سقوط';
   @override String get demoSendReminder => 'إرسال تذكير الدوا';
   @override String get demoReset => 'إعادة';
 
-  @override String get routineTitle => 'روتين ماما';
-  @override String get routineSub => 'راعي بيفكّرها على موبايلها في المواعيد دي، وبيبلغك لو فاتها حاجة.';
+  @override String get routineTitle => 'روتين $_who';
+  @override String get routineSub => _g('راعي بيفكّرها على موبايلها في المواعيد دي، وبيبلغك لو فاتها حاجة.', 'راعي بيفكّره على موبايله في المواعيد دي، وبيبلغك لو فاته حاجة.');
   @override String get routineNext => 'الجاي';
   @override String get routineDaily => 'كل يوم';
   @override String get routineAdd => 'إضافة للروتين';
@@ -859,14 +917,14 @@ class AppStringsAr extends AppStrings {
   @override String get routineName => 'الاسم';
   @override String get routineTime => 'الميعاد';
   @override String get routineDays => 'الأيام';
-  @override String get routineRemind => 'فكّرها على موبايلها';
+  @override String get routineRemind => _g('فكّرها على موبايلها', 'فكّره على موبايله');
   @override String get routineRemindSub => 'تذكير بالصوت مع «خدته» و«بعدين»';
   @override String get routineSave => 'حفظ';
   @override String get routineDelete => 'شيله من الروتين';
-  @override String get routineHome => 'روتين ماما';
+  @override String get routineHome => 'روتين $_who';
   @override String get routineNextPrefix => 'الجاي: ';
   @override String get routineNoReminder => 'من غير تذكير';
-  @override String get toastRoutineSaved => 'الروتين اتحدّث على موبايل ماما';
+  @override String get toastRoutineSaved => 'الروتين اتحدّث على موبايل $_who';
   @override String get toastRoutineDeleted => 'اتشال من الروتين';
   @override String get toastSaveFailed => 'متحفظش. اتأكد من الإنترنت.';
   @override String get loading => 'جاري التحميل…';
@@ -875,7 +933,7 @@ class AppStringsAr extends AppStrings {
   @override String get failedTitle => 'حصلت مشكلة';
   @override String get failedBody => 'راعي مقدرش يجيب آخر المعلومات. حاول تاني بعد شوية.';
   @override String get tryAgain => 'حاول تاني';
-  @override String get welcomeBody => 'راعي بيطمّن على ماما في البيت وبيبلغك أول ما تحتاجك.';
+  @override String get welcomeBody => 'راعي بيطمّن على أهلك في البيت وبيبلغك أول ما يحتاجوك.';
   @override String get getStarted => 'يلا نبدأ';
   @override String get phoneTitle => 'رقم موبايلك';
   @override String get phoneBody => 'هنبعتلك كود في رسالة عشان تدخل.';
@@ -886,27 +944,27 @@ class AppStringsAr extends AppStrings {
   @override String get codeWrong => 'الكود ده مش صح. راجع الرسالة وحاول تاني.';
   @override String get resendCode => 'ابعت الكود تاني';
   @override String get changeNumber => 'غيّر الرقم';
-  @override String get linkTitle => 'اربط موبايل ماما';
-  @override String get linkBody => 'على موبايل ماما، افتح تطبيق راعي ماما واكتب الكود ده. مرة واحدة بس.';
+  @override String get linkTitle => 'اربط موبايل $_who';
+  @override String get linkBody => 'على موبايل $_who، افتح تطبيق راعي للأهل واكتب الكود ده. مرة واحدة بس.';
   @override String get linkValid => 'الكود شغال لمدة ٣٠ دقيقة.';
   @override String get linkDone => 'تمام';
   @override String get linkLater => 'بعدين';
-  @override String get linkWaiting => 'مستنيين موبايل ماما يتوصل…';
+  @override String get linkWaiting => 'مستنيين موبايل $_who يتوصل…';
   @override String get linkExpired => 'الكود ده انتهى.';
   @override String get linkNewCode => 'هات كود جديد';
-  @override String get momConnectedTitle => 'موبايل ماما اتوصل';
-  @override String get momConnectedBody => 'هيوصلك تنبيه هنا لما تطلب مساعدة.';
+  @override String get momConnectedTitle => 'موبايل $_who اتوصل';
+  @override String get momConnectedBody => 'هيوصلك تنبيه هنا لما ${_g('تطلب', 'يطلب')} مساعدة.';
   @override String get recaptchaNotice => 'محمي بـ reCAPTCHA، وبتنطبق عليه من جوجل:';
   @override String get recaptchaPrivacy => 'سياسة الخصوصية';
   @override String get recaptchaTerms => 'شروط الخدمة';
   @override String get settingsSignOut => 'تسجيل الخروج';
   @override String get signOutTitle => 'تخرج من راعي؟';
-  @override String get signOutBody => 'روتين ماما هيفضل محفوظ. هتدخل تاني برقم موبايلك.';
+  @override String get signOutBody => 'روتين $_who هيفضل محفوظ. هتدخل تاني برقم موبايلك.';
   @override String get cancelAction => 'إلغاء';
-  @override String get parentWelcomeTitle => 'أهلاً يا ماما';
-  @override String get parentWelcomeBody => 'اطلبي من ابنك أو بنتك الكود اللي في تطبيق راعي، واكتبيه هنا.';
-  @override String get parentLinkButton => 'اتوصلي';
-  @override String get parentCodeWrong => 'الكود ده مش صح. اطلبي الكود تاني.';
+  @override String get parentWelcomeTitle => 'أهلاً وسهلاً في راعي';
+  @override String get parentWelcomeBody => 'محتاجين الكود اللي ظاهر في تطبيق راعي عند عيلتك. بيتكتب هنا مرة واحدة بس.';
+  @override String get parentLinkButton => 'توصيل';
+  @override String get parentCodeWrong => 'الكود ده مش صح. محتاجين كود تاني من عيلتك.';
   @override String get parentStart => 'يلا';
   @override String get somethingWrong => 'حصلت مشكلة. حاول تاني.';
   @override String get codeSentTo => 'بعتنا كود من ٦ أرقام على';
@@ -930,18 +988,18 @@ class AppStringsAr extends AppStrings {
   @override String get listSeparator => '، ';
 
   @override String get ahmed => 'أحمد';
-  @override String get mom => 'ماما';
+  @override String get mom => _who;
   @override String get calling => 'جاري الاتصال بـ';
   @override String get justNow => 'دلوقتي';
   @override String get close => 'إغلاق';
   @override String get logCall => 'اتصال بـ';
   @override String get logByCaregiver => 'من أحمد';
-  @override String get logByParent => 'من ماما';
+  @override String get logByParent => 'من $_who';
   @override String get logReminder => 'اتبعت تذكير الدوا';
-  @override String get logLater => 'ماما طلبت نفكّرها بعدين';
-  @override String get logHelp => 'ماما طلبت مساعدة';
-  @override String get logFine => 'ماما قالت إنها كويسة';
-  @override String get logMedTaken => 'خدت دوا الضهر';
+  @override String get logLater => '$_who ${_g('طلبت نفكّرها', 'طلب نفكّره')} بعدين';
+  @override String get logHelp => '$_who ${_g('طلبت', 'طلب')} مساعدة';
+  @override String get logFine => '$_who ${_g('قالت إنها كويسة', 'قال إنه كويس')}';
+  @override String get logMedTaken => _g('خدت دوا الضهر', 'خد دوا الضهر');
   @override String get logFamily => 'اتبلّغت العيلة على واتساب';
   @override String get logFalseAlarm => 'التنبيه اتسجّل إنذار غلط';
   @override String get logRoutine => 'الروتين اتعدّل';
@@ -949,56 +1007,69 @@ class AppStringsAr extends AppStrings {
   @override String get sampleNote => 'مثال بس. الحساسات لسه مش متوصلة.';
   @override String get noScore => '—';
   @override String get liveScoreSub => 'نسبة الروتين هتظهر هنا لما الحساسات تتوصل.';
-  @override String get liveEyebrow => 'ماما';
+  @override String get liveEyebrow => _who;
   @override String get keepOpen => 'سيب التطبيق مفتوح. دلوقتي التنبيهات بتظهر وهو مفتوح بس.';
   @override String get disconnectedTitle => 'مفيش اتصال';
   @override String get disconnectedBody => 'التنبيهات مش هتوصل للموبايل ده دلوقتي. بنحاول تاني…';
-  @override String get momPhoneMissing => 'موبايل ماما لسه مش مربوط.';
+  @override String get momPhoneMissing => 'موبايل $_who لسه مش مربوط.';
   @override String get momPhoneOnline => 'متصل دلوقتي';
   @override String get neverSeen => 'لسه ما اتصلش';
   @override String get cameraName => 'كاميرا';
   @override String get notSetUp => 'لسه مش متاح';
   @override String get onlyYou => 'إنت';
   @override String get someone => 'عيلتك';
-  @override String get eveningGreeting => 'مساء الخير يا ماما';
+  @override String get eveningGreeting => 'مساء الخير$_hey';
   @override String get noMedicine => 'لسه مفيش حاجة متسجلة';
-  @override String get livePromptBody => 'ممكن تكوني وقعتي. طمنينا عليكي.';
+  @override String get livePromptBody => _g('ممكن تكوني وقعتي. طمنينا عليكي.', 'ممكن تكون وقعت. طمنّا عليك.');
   @override String get helpSendingTitle => 'بنبعت طلبك…';
   @override String get helpRetryTitle => 'طلبك لسه ما اتبعتش';
-  @override String get helpRetryBody => 'مفيش اتصال. بنحاول تاني على طول. لو الموضوع مستعجل، اتصلي بـ ١٢٣ دلوقتي.';
+  @override String get helpRetryBody => 'مفيش اتصال. بنحاول تاني على طول. لو الموضوع مستعجل، ${_g('اتصلي', 'اتصل')} بـ ١٢٣ دلوقتي.';
   @override String get helpDeliveredTitle => 'طلبك اتبعت';
   @override String get helpSeenTitle => 'طلبك اتشاف';
-  @override String get urgentCall => 'لو الموضوع مستعجل، اتصلي بـ ١٢٣.';
+  @override String get urgentCall => 'لو الموضوع مستعجل، ${_g('اتصلي', 'اتصل')} بـ ١٢٣.';
   @override String get whyFallLive => 'الكاميرا شافت سقوط محتمل';
-  @override String get fallUnconfirmed => 'السقوط مش مؤكد. اطمّن عليها.';
-  @override String get handled => 'اتطمّنا عليها';
-  @override String get sheMayBeFine => 'قالت إنها كويسة';
+  @override String get fallUnconfirmed => 'السقوط مش مؤكد. اطمّن ${_g('عليها', 'عليه')}.';
+  @override String get handled => _g('اتطمّنا عليها', 'اتطمّنا عليه');
+  @override String get sheMayBeFine => _g('قالت إنها كويسة', 'قال إنه كويس');
   @override String get nothingYet => 'لسه مفيش حاجة هنا';
   @override String get nameTitle => 'اسمك إيه؟';
-  @override String get nameBody => 'ماما هتشوفه على موبايلها، عشان تعرف تكلّم مين.';
+  @override String get nameBody => 'هيظهر على موبايل اللي بترعاه، عشان يعرف يكلّم مين.';
   @override String get nameHint => 'مثلاً أحمد';
   @override String get nameMissing => 'اكتب اسمك.';
   @override String get tooManyTries => 'محاولات كتير. استنى شوية وحاول تاني.';
-  @override String get routineLocalNote => 'محفوظ على الموبايل ده بس. التذكير على موبايل ماما لسه مش متاح.';
+  @override String get routineLocalNote => 'محفوظ على الموبايل ده بس. التذكير على موبايل $_who لسه مش متاح.';
   @override String get toastRoutineSavedHere => 'اتحفظ على الموبايل ده';
-  @override String get toastMomNumber => 'راعي لسه معندوش رقم ماما. كلّمها من جهات الاتصال.';
+  @override String get toastMomNumber => 'ضيف رقم $_who من الإعدادات عشان تقدر تتصل من هنا.';
+  @override String get personTitle => 'مين اللي بتطمّن عليه؟';
+  @override String get personBody => 'اكتب الاسم اللي بتناديه بيه. هيظهر في التطبيقين.';
+  @override String get personHint => 'مثلاً ماما أو بابا أو سعاد';
+  @override String get personMissing => 'اكتب الاسم.';
+  @override String get genderLabel => 'عشان راعي يستخدم الكلام المناسب';
+  @override String get genderMissing => 'اختار ست أو راجل.';
+  @override String get woman => 'ست';
+  @override String get man => 'راجل';
+  @override String get personPhoneLabel => 'رقم الموبايل (اختياري)';
+  @override String get personPhoneBody => 'عشان تقدر تتصل من التنبيه على طول.';
+  @override String get settingsPerson => 'مين اللي بترعاه';
+  @override String get addDetails => 'ضيف الاسم والرقم';
+  @override String get save => 'حفظ';
   @override String get linkedTitle => 'موبايلك اتوصل';
   @override String get switchNote => 'المفتاح ده لسه مش بيتحكم في كاميرا حقيقية.';
   @override String devicesOnline(int online, int all) =>
       toArabicDigits('$online من $all متصل');
-  @override String connectedTo(String name) => 'متصلة بـ $name';
-  @override String callPerson(String name) => 'كلّمي $name';
+  @override String connectedTo(String name) => '${_g('متصلة', 'متصل')} بـ $name';
+  @override String callPerson(String name) => '${_g('كلّمي', 'كلّم')} $name';
   @override String helpWaiting(String name) => 'مستنيين الرد من $name.';
-  @override String helpSeenBy(String name) => 'وصل الخبر لـ $name إنك محتاجة مساعدة.';
-  @override String momPhoneSeen(String when) => 'موبايل ماما آخر اتصال ليه: $when.';
+  @override String helpSeenBy(String name) => 'وصل الخبر لـ $name إنك ${_g('محتاجة', 'محتاج')} مساعدة.';
+  @override String momPhoneSeen(String when) => 'موبايل $_who آخر اتصال ليه: $when.';
   @override String lastSeen(String when) => 'آخر اتصال: $when';
   @override String minutesAgo(int n) => 'من ${arabicCount(n, 'دقيقة', 'دقيقتين', 'دقايق')}';
   @override String hoursAgo(int n) => 'من ${arabicCount(n, 'ساعة', 'ساعتين', 'ساعات')}';
   @override String daysAgo(int n) => 'من ${arabicCount(n, 'يوم', 'يومين', 'أيام')}';
   @override String logByPerson(String name) => 'من $name';
   @override String callFailed(String number) => 'مقدرناش نفتح الاتصال. اطلب ${toArabicDigits(number)}.';
-  @override String fallMessage(String when) => 'راعي لاحظ سقوط محتمل عند ماما ($when). لسه مش مؤكد.';
-  @override String helpMessage(String when) => 'ماما طلبت مساعدة ($when).';
+  @override String fallMessage(String when) => 'راعي لاحظ سقوط محتمل عند $_who ($when). لسه مش مؤكد.';
+  @override String helpMessage(String when) => '$_who ${_g('طلبت', 'طلب')} مساعدة ($when).';
 
   @override String get sampleClock => '١٠:٢٤';
   @override String get numAmbulance => '١٢٣';
@@ -1007,5 +1078,6 @@ class AppStringsAr extends AppStrings {
   @override String get numGas => '١٢٩';
 
   @override
-  String voicePromptFor(String medicine) => 'ده ميعاد $medicine. أخدتيه؟';
+  String voicePromptFor(String medicine) =>
+      'ده ميعاد $medicine. ${_g('أخدتيه', 'أخدته')}؟';
 }

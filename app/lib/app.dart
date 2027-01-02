@@ -8,6 +8,7 @@ import 'features/onboarding/parent_linking.dart';
 import 'features/parent/parent_shell.dart';
 import 'l10n/app_strings.dart';
 import 'models/care_models.dart';
+import 'models/cared_for.dart';
 import 'state/app_state.dart';
 import 'theme/raaey_colors.dart';
 import 'theme/raaey_theme.dart';
@@ -34,6 +35,7 @@ class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
   late final AppState _state = widget.state ?? AppState(mode: widget.mode);
   final _theme = RaaeyTheme.light();
   late Locale _locale = _state.locale;
+  late CaredFor _person = _state.person;
 
   @override
   void initState() {
@@ -51,9 +53,14 @@ class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
   }
 
   /// Screens listen to [AppScope] themselves; the app around them only needs
-  /// rebuilding when the language changes.
+  /// rebuilding when the language or the person the texts are about changes.
   void _onStateChanged() {
-    if (_state.locale != _locale) setState(() => _locale = _state.locale);
+    if (_state.locale != _locale || _state.person != _person) {
+      setState(() {
+        _locale = _state.locale;
+        _person = _state.person;
+      });
+    }
   }
 
   @override
@@ -68,13 +75,13 @@ class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return AppScope(
       state: _state,
-      child: MaterialApp(
+      child: CaredForScope(person: _person, child: MaterialApp(
         debugShowCheckedModeBanner: false,
         onGenerateTitle: (context) => AppStrings.of(context).appName,
         theme: _theme,
         scrollBehavior: const RaaeyScrollBehavior(),
         locale: _locale,
-        supportedLocales: const [Locale('ar'), Locale('en')],
+        supportedLocales: const [Locale('en'), Locale('ar')],
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
@@ -95,7 +102,7 @@ class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

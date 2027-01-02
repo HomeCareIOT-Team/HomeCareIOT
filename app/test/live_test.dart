@@ -14,10 +14,15 @@ import 'package:raaey/data/live_connection.dart';
 import 'package:raaey/data/raaey_service.dart';
 import 'package:raaey/data/secret_store.dart';
 import 'package:raaey/features/onboarding/caregiver_onboarding.dart';
+import 'package:raaey/l10n/app_strings.dart';
 import 'package:raaey/models/care_models.dart';
+import 'package:raaey/models/cared_for.dart';
 import 'package:raaey/models/home_status.dart';
 import 'package:raaey/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _mom = CaredFor(name: 'Mom', gender: Gender.female, phone: '+201112345678');
+const _dad = CaredFor(name: 'Mahmoud', gender: Gender.male, phone: '+201112345678');
 
 final _noon = DateTime(2026, 12, 26, 13, 5);
 
@@ -38,6 +43,7 @@ class _FakeBackend implements LiveRaaeyService {
   HomeStatus status = const HomeStatus(caregivers: [Contact(name: 'Ahmed', phone: '+201012345678')]);
   bool fails = false;
   String? name;
+  CaredFor cared = _mom;
   final calls = <String>[];
 
   void push(ServiceUpdate update) => _updates.add(update);
@@ -57,9 +63,19 @@ class _FakeBackend implements LiveRaaeyService {
   @override
   void resume() {}
   @override
-  Future<HomeStatus?> remembered() async => HomeStatus(caregivers: status.caregivers);
+  Future<HomeStatus?> remembered() async =>
+      HomeStatus(caregivers: status.caregivers, person: cared);
   @override
-  Future<HomeStatus> loadStatus() async => _answer('status', status);
+  Future<HomeStatus> loadStatus() async => _answer(
+        'status',
+        HomeStatus(
+          alerts: status.alerts,
+          events: status.events,
+          devices: status.devices,
+          caregivers: status.caregivers,
+          person: cared,
+        ),
+      );
   @override
   Future<void> askForHelp() async => calls.add('help');
   @override
@@ -78,6 +94,10 @@ class _FakeBackend implements LiveRaaeyService {
   Future<LinkedDevice?> momPhone() async => _answer('momPhone', phone);
   @override
   Future<void> saveMyName(String value) async => name = _answer('name', value);
+  @override
+  Future<CaredFor> person() async => _answer('person', cared);
+  @override
+  Future<void> savePerson(CaredFor person) async => cared = _answer('savePerson', person);
   @override
   Future<void> signOut() async => calls.add('signOut');
   @override
@@ -108,6 +128,29 @@ class _MemoryStore implements SecretStore {
 }
 
 void main() {
+  test('no text about a man says Mom or speaks to a woman', () {
+    for (final s in const <AppStrings>[AppStringsAr(_dad), AppStringsEn(_dad)]) {
+      final texts = [
+        s.brandTag, s.heroOk, s.helpTitle, s.helpSub, s.whyHelp, s.callMom, s.falseAlarm, //
+        s.remind, s.medStripSub, s.routineSub, s.routineRemind, s.linkBody, s.momConnectedBody,
+        s.parentPromptTitle, s.parentPromptBody, s.livePromptBody, s.parentHelp, s.parentFine,
+        s.eveningGreeting, s.parentGreeting, s.helpRetryBody, s.urgentCall, s.fallUnconfirmed,
+        s.handled, s.sheMayBeFine, s.logFine, s.logHelp, s.logLater, s.logMedTaken, s.insightBody,
+        s.stabilitySub, s.voicePrompt, s.voiceDoneTook, s.toastMomNumber, s.routineLocalNote,
+        s.connectedTo('Ali'), s.callPerson('Ali'), s.helpSeenBy('Ali'), s.fallMessage('1'),
+        s.helpMessage('1'), s.voicePromptFor('x'), s.liveScoreSub, s.past1d, s.sitting,
+      ];
+      final wrong = RegExp(
+        r'Mom|\b(she|her|hers)\b|ماما|موبايلها|عليها|إنها|كويسة|محتاجة|طلبت|قالت|إنتِ|كلّمي|اتصلي|'
+        'أخدتيه|يديكي|قاعدة|متصلة',
+        caseSensitive: false,
+      );
+      for (final text in texts) {
+        expect(text, isNot(matches(wrong)));
+      }
+    }
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('the two apps', () {
@@ -273,7 +316,8 @@ void main() {
       await close(tester);
     });
 
-    testWidgets('a new caregiver gives a name before linking', (tester) async {
+    testWidgets('a new caregiver gives both names before linking', (tester) async {
+      backend.cared = CaredFor.unknown;
       final state = await pump(tester, AppMode.caregiver, known: false);
       expect(backend.calls, isEmpty);
       await tester.tap(find.text('Get started'));
@@ -287,11 +331,28 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Ahmed');
       await tester.tap(find.text('Confirm'));
       await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
       expect(backend.name, 'Ahmed');
 
-      // Pressing Done does nothing until Mom's phone has really connected.
+      expect(find.text('Who are you caring for?'), findsOneWidget);
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a name.'), findsOneWidget);
+      expect(find.text('Choose woman or man.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Mahmoud');
+      await tester.tap(find.text('Man'));
+      await tester.enterText(find.byType(TextField).last, '12');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(backend.cared, CaredFor.unknown);
+      await tester.enterText(find.byType(TextField).last, '011 1234 5678');
+      await tester.tap(find.text('Save'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(backend.cared, _dad);
+
+      // Pressing Done does nothing until the phone has really connected.
       await tester.pump(const Duration(seconds: 3));
-      expect(find.text("Waiting for Mom's phone to connect…"), findsOneWidget);
+      expect(find.text("Waiting for Mahmoud's phone to connect…"), findsOneWidget);
       await tester.tap(find.text('Done'));
       await tester.pump();
       expect(state.signedIn, isFalse);
@@ -300,17 +361,63 @@ void main() {
       backend.phone = const LinkedDevice(id: 'new', isCamera: false, name: 'Mom');
       await tester.pump(const Duration(seconds: 3));
       await tester.pump();
-      expect(find.text("Mom's phone is connected"), findsNothing);
+      expect(find.text("Mahmoud's phone is connected"), findsNothing);
 
       backend.phone = LinkedDevice(id: 'new', isCamera: false, name: 'Mom', lastSeen: _noon);
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
-      expect(find.text("Mom's phone is connected"), findsOneWidget);
+      expect(find.text("Mahmoud's phone is connected"), findsOneWidget);
       expect(find.text("I'll do it later"), findsNothing);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
       expect(state.status, LoadStatus.ready);
       await tester.pump(const Duration(seconds: 31));
+      await close(tester);
+    });
+
+    testWidgets('an alert about a man uses his name and calls his number', (tester) async {
+      backend.cared = _dad;
+      await pump(tester, AppMode.caregiver);
+      await online(tester);
+      await change(tester, [_alert('a', AlertKind.help)]);
+      expect(find.text('Mahmoud asked for help'), findsWidgets);
+      await tester.tap(find.text('Check now'));
+      await tester.pumpAndSettle();
+      expect(find.text("He's been taken care of", skipOffstage: false), findsOneWidget);
+      await tester.ensureVisible(find.text('Call Mahmoud now'));
+      await tester.tap(find.text('Call Mahmoud now'));
+      await tester.pumpAndSettle();
+      expect(opened, [Uri.parse('tel:+201112345678')]);
+      await close(tester);
+    });
+
+    testWidgets('his own phone speaks to him by name, also without internet', (tester) async {
+      backend
+        ..cared = _dad
+        ..fails = true;
+      await pump(tester, AppMode.parent);
+      expect(find.text('Good evening, Mahmoud'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an older account is asked who it is for', (tester) async {
+      backend.cared = CaredFor.unknown;
+      await pump(tester, AppMode.caregiver);
+      await online(tester);
+      await tester.tap(find.text('Who are you caring for?'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Mahmoud');
+      await tester.tap(find.text('Man'));
+      backend.fails = true;
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save'), findsOneWidget);
+      backend.fails = false;
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(backend.cared, const CaredFor(name: 'Mahmoud', gender: Gender.male));
+      expect(find.text('Who are you caring for?'), findsNothing);
+      expect(find.text('Mahmoud'), findsWidgets);
       await close(tester);
     });
 
@@ -360,7 +467,7 @@ void main() {
       backend.push(const SignedOut());
       await tester.pumpAndSettle();
       expect(state.linked, isFalse);
-      expect(find.text('Welcome, Mom'), findsOneWidget);
+      expect(find.text('Welcome to Raaey'), findsOneWidget);
       await close(tester);
     });
   });

@@ -7,7 +7,7 @@ PostgreSQL. The tables are defined in `raaey_api/models.py`.
 | Table | Holds |
 |---|---|
 | `users` | Caregivers who sign in. Mom has no account |
-| `homes` | One home, with the parent's name and time zone |
+| `homes` | One home: the name, gender and number of the person cared for, and the time zone |
 | `home_members` | Which caregivers belong to a home, and who gets alerts first |
 | `sessions` | Signed-in caregiver phones |
 | `devices` | The Raspberry Pi camera and Mom's phone |

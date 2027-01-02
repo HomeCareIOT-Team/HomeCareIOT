@@ -1,7 +1,7 @@
 """Sign-in and linking, tried the right way and the ways an attacker would."""
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 from uuid import uuid4
@@ -222,6 +222,44 @@ def test_names_can_be_changed(api: TestClient) -> None:
     assert api.patch("/me", json={"name": "   "}, headers=ahmed.headers).status_code == 422
     assert api.patch("/me", json={"name": "x" * 81}, headers=ahmed.headers).status_code == 422
     assert api.patch("/me", json={"name": "a\x00b"}, headers=ahmed.headers).status_code == 422
+
+
+def test_the_person_cared_for(api: TestClient) -> None:
+    ahmed = Caregiver(api)
+    url = f"/homes/{ahmed.home}"
+
+    def change(body: Mapping[str, str | None]) -> httpx2.Response:
+        return api.patch(url, json=body, headers=ahmed.headers)
+
+    new = api.get("/me", headers=ahmed.headers).json()["homes"][0]
+    assert new["parent_name"] is new["parent_gender"] is new["parent_phone"] is None
+
+    dad = {"parent_name": "بابا", "parent_gender": "male", "parent_phone": "+201112345678"}
+    assert change(dad).json().items() >= dad.items()
+    # Only what is sent changes, and the number can be removed.
+    assert change({"parent_name": "محمود"}).json()["parent_gender"] == "male"
+    changed = change({"parent_phone": None}).json()
+    assert (changed["parent_name"], changed["parent_phone"]) == ("محمود", None)
+
+    for wrong in (
+        {"parent_phone": "01112345678"},
+        {"parent_phone": "+20111234567x"},
+        {"parent_gender": "other"},
+        {"parent_gender": None},
+        {"parent_name": None},
+        {"parent_name": " "},
+    ):
+        assert change(wrong).status_code == 422, wrong
+
+
+def test_devices_learn_the_gender_but_not_the_number(api: TestClient) -> None:
+    ahmed = Caregiver(api)
+    dad = {"parent_name": "بابا", "parent_gender": "male", "parent_phone": "+201112345678"}
+    api.patch(f"/homes/{ahmed.home}", json=dad, headers=ahmed.headers)
+    key = link(api, ahmed.code("camera"), "camera").json()["device_key"]
+    answer = api.get("/device/me", headers=auth(key))
+    assert answer.json()["parent_gender"] == "male"
+    assert "1112345678" not in answer.text
 
 
 def test_one_family_cannot_reach_another(api: TestClient) -> None:

@@ -13,5 +13,5 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final locale = await LocalSettings.loadLocale();
   final (service, signedIn) = await startService(AppMode.caregiver);
-  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('ar'), service: service, signedIn: signedIn)));
+  runApp(RaaeyApp(mode: AppMode.caregiver, state: AppState(mode: AppMode.caregiver, locale: locale ?? const Locale('en'), service: service, signedIn: signedIn)));
 }

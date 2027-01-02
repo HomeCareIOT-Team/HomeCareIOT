@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/care_models.dart';
+import '../models/cared_for.dart';
 import '../models/home_status.dart';
 import 'api_client.dart';
 import 'help_sender.dart';
@@ -30,6 +31,7 @@ class ApiRaaeyService implements LiveRaaeyService {
 
   static const _routineKey = 'raaey.live.routine';
   static const _contactsKey = 'raaey.contacts';
+  static const _personKey = 'raaey.person';
 
   late final _live = LiveConnection(
     uri: api.base.replace(scheme: api.base.scheme == 'https' ? 'wss' : 'ws', path: '/live'),
@@ -120,6 +122,25 @@ class ApiRaaeyService implements LiveRaaeyService {
   Future<void> saveMyName(String name) => api.patch('/me', {'name': name});
 
   @override
+  Future<CaredFor> person() async => _personIn(await _me());
+
+  @override
+  Future<void> savePerson(CaredFor person) async => api.patch(await _home(), {
+        'parent_name': person.name,
+        'parent_gender': person.gender?.name,
+        'parent_phone': person.phone,
+      });
+
+  static CaredFor _personIn(Map<String, dynamic> me) =>
+      _person((me['homes'] as List<dynamic>).first as Map<String, dynamic>);
+
+  static CaredFor _person(Map<String, dynamic> json) => CaredFor(
+        name: json['parent_name'] as String?,
+        gender: Gender.values.asNameMap()[json['parent_gender']],
+        phone: json['parent_phone'] as String?,
+      );
+
+  @override
   Future<String> createLinkCode() async {
     final answer = await api.post('${await _home()}/link-codes', {'kind': 'parent_phone'});
     return (answer as Map<String, dynamic>)['code'] as String;
@@ -129,7 +150,7 @@ class ApiRaaeyService implements LiveRaaeyService {
   Future<void> linkWithCode(String code) async {
     final linked = await api.postOpen(
       '/device/link',
-      {'code': code, 'kind': 'parent_phone', 'name': "Mom's phone"},
+      {'code': code, 'kind': 'parent_phone', 'name': 'Parent phone'},
     );
     await api.useDeviceKey((linked as Map<String, dynamic>)['device_key'] as String);
     try {
@@ -155,6 +176,7 @@ class ApiRaaeyService implements LiveRaaeyService {
     ]);
     return HomeStatus(
       myName: me['name'] as String?,
+      person: _personIn(me),
       alerts: [for (final json in alerts as List<dynamic>) _alert(json)],
       events: [for (final json in events as List<dynamic>) ?_event(json as Map<String, dynamic>)],
       devices: [
@@ -183,16 +205,22 @@ class ApiRaaeyService implements LiveRaaeyService {
   Future<HomeStatus> _parentStatus() async {
     final [me, alerts] = await Future.wait([api.get('/device/me'), api.get('/device/alerts')]);
     final contacts = (me as Map<String, dynamic>)['caregivers'] as List<dynamic>;
-    unawaited(_remember(contacts));
+    unawaited(_remember(contacts, me));
     return HomeStatus(
+      person: _person(me),
       caregivers: _contacts(contacts),
       alerts: [for (final json in alerts as List<dynamic>) _alert(json)],
     );
   }
 
-  Future<void> _remember(List<dynamic> contacts) async {
+  Future<void> _remember(List<dynamic> contacts, Map<String, dynamic> me) async {
     try {
-      await (await SharedPreferences.getInstance()).setString(_contactsKey, jsonEncode(contacts));
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_contactsKey, jsonEncode(contacts));
+      await prefs.setString(
+        _personKey,
+        jsonEncode({for (final key in const ['parent_name', 'parent_gender']) key: me[key]}),
+      );
     } on Object {
       // Then calling only works with internet, as before.
     }
@@ -201,10 +229,17 @@ class ApiRaaeyService implements LiveRaaeyService {
   @override
   Future<HomeStatus?> remembered() async {
     try {
-      final saved = (await SharedPreferences.getInstance()).getString(_contactsKey);
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_contactsKey);
+      final person = prefs.getString(_personKey);
       return saved == null
           ? null
-          : HomeStatus(caregivers: _contacts(jsonDecode(saved) as List<dynamic>));
+          : HomeStatus(
+              caregivers: _contacts(jsonDecode(saved) as List<dynamic>),
+              person: person == null
+                  ? CaredFor.unknown
+                  : _person(jsonDecode(person) as Map<String, dynamic>),
+            );
     } on Object {
       return null;
     }

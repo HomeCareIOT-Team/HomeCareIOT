@@ -6,6 +6,7 @@ import 'package:raaey/data/sample_service.dart';
 import 'package:raaey/features/caregiver/live_view_screen.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/state/app_state.dart';
+import 'package:raaey/widgets/common.dart';
 import 'package:raaey/widgets/top_blend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,6 +41,48 @@ Future<AppState> pumpApp(
 }
 
 void main() {
+  test('both apps start in English', () {
+    final state = AppState(service: SampleRaaeyService(delay: Duration.zero));
+    addTearDown(state.dispose);
+    expect(state.locale, const Locale('en'));
+  });
+
+  for (final onboarded in [false, true]) {
+    testWidgets('the parent app can change language (linked: $onboarded)', (tester) async {
+      final state = await pumpApp(
+        tester,
+        mode: AppMode.parent,
+        locale: const Locale('en'),
+        onboarded: onboarded,
+      );
+      await tester.tap(find.bySemanticsLabel('Language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('العربية'));
+      await tester.pumpAndSettle();
+      expect(state.isArabic, isTrue);
+      expect(find.text(onboarded ? 'محتاجة مساعدة' : 'توصيل'), findsOneWidget);
+    });
+  }
+
+  testWidgets('the language can be changed before signing in', (tester) async {
+    await pumpApp(tester, locale: const Locale('en'), onboarded: false);
+    await tester.tap(find.bySemanticsLabel('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('العربية'));
+    await tester.pumpAndSettle();
+    expect(find.text('يلا نبدأ'), findsOneWidget);
+  });
+
+  testWidgets('the page buttons sit low on an iPhone', (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 102);
+    await pumpApp(tester, locale: const Locale('en'));
+    final bottom = tester.getBottomLeft(find.ancestor(
+      of: find.text('Devices'),
+      matching: find.byType(Frosted),
+    ));
+    expect(844 - bottom.dy, 20);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('opens on the caregiver home in Arabic', (tester) async {
     await pumpApp(tester);
     expect(find.text('ماما بخير'), findsOneWidget);
@@ -309,11 +352,11 @@ void main() {
 
   testWidgets("Mom's phone is linked once with the code", (tester) async {
     final state = await pumpApp(tester, mode: AppMode.parent, onboarded: false);
-    expect(find.text('أهلاً يا ماما'), findsOneWidget);
+    expect(find.text('أهلاً وسهلاً في راعي'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '000000');
     await tester.pumpAndSettle();
-    expect(find.text('الكود ده مش صح. اطلبي الكود تاني.'), findsOneWidget);
+    expect(find.text('الكود ده مش صح. محتاجين كود تاني من عيلتك.'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '٤٨٢٩١٣');
     await tester.pumpAndSettle();

@@ -78,6 +78,7 @@ class _ParentLinkingState extends State<ParentLinking> {
     }
     return OnboardingPage(
       large: true,
+      showLanguage: true,
       title: s.parentWelcomeTitle,
       body: s.parentWelcomeBody,
       primaryLabel: s.parentLinkButton,

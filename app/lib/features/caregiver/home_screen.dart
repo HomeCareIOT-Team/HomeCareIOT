@@ -11,6 +11,7 @@ import '../../widgets/common.dart';
 import '../../widgets/decor.dart';
 import '../../widgets/surfaces.dart';
 import '../../widgets/timeline.dart';
+import '../onboarding/person_page.dart';
 import 'alert_sheet.dart';
 import 'caregiver_shell.dart';
 
@@ -25,6 +26,7 @@ class HomeScreen extends StatelessWidget {
       showTopBar: true,
       children: [
         if (state.alertActive) const _AlertHero() else const _StatusHero(),
+        if (state.home != null && !state.person.isKnown) const _WhoStrip(),
         if (state.showMedStrip) const _MedicineStrip(),
         const _RoutineCard(),
         Column(
@@ -65,6 +67,45 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// For accounts made before the app asked who is being cared for.
+class _WhoStrip extends StatelessWidget {
+  const _WhoStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    return Semantics(
+      button: true,
+      child: Pressable(
+        onTap: () => PersonPage.open(context),
+        child: RaaeyCard(
+          radius: 20,
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Icon(Icons.favorite_rounded, color: RaaeyColors.emeraldText),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.personTitle,
+                      style: rx(15, weight: FontWeight.w600, color: RaaeyColors.navy),
+                    ),
+                    Text(s.addDetails, style: rx(13, color: RaaeyColors.inkSecondary)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: RaaeyColors.inkMuted),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

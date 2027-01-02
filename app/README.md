@@ -1,8 +1,9 @@
 # Raaey (راعي) — Flutter app
 
 The front end of Raaey: two apps built from one codebase, the **caregiver app**
-and the parent's **simple app**, built from the Raaey v2 prototype. Arabic (right-to-left) is the default, with
-English available from Settings.
+and the parent's **simple app**, built from the Raaey v2 prototype. English is the default. Egyptian
+Arabic (right-to-left) can be chosen in Settings, and with the globe button on the
+first screen of both apps and on the parent's home screen.
 
 All data goes through one interface, `RaaeyService`
 (`lib/data/raaey_service.dart`). There are two versions of it:
@@ -54,9 +55,12 @@ Parent's simple mode
   confirmation screens, calling screen and "Ahmed knows".
 
 **First launch.** The caregiver signs in with a mobile number and a code sent by
-SMS, then sees a one-time code to type on Mom's phone (shown again any time
-from Settings → Mom's phone; Settings also has Sign out). Mom's app asks for
-that code once, then always opens straight to her home screen. On sample data
+SMS, gives their own name, then the name, gender and (optional) mobile number of
+the person cared for. Both apps use that name and the right words for a woman or
+a man; the sample data is about "Mom". It can be changed in Settings → Who you
+care for. Then the app shows a one-time code to type on that person's phone
+(shown again any time from Settings; Settings also has Sign out). The parent app
+asks for that code once, then always opens straight to its home screen. On sample data
 every code is accepted except `000000`, which shows the "wrong code" message.
 
 Each app has its own entry point:

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -189,7 +190,9 @@ class _CaregiverShellState extends State<CaregiverShell> {
           Positioned(
             left: 12,
             right: 12,
-            bottom: bottomInset + (isIOS ? 8.0 : 14.0),
+            // On an iPhone the bar sits just above the home line, not above the
+            // whole area kept free for it.
+            bottom: isIOS ? math.max(8, bottomInset - 14) : bottomInset + 14,
             child: RepaintBoundary(child: _FloatingNavBar(onOpen: _openTab)),
           ),
         ],

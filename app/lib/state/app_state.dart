@@ -9,6 +9,7 @@ import '../data/sample_data.dart';
 import '../data/sample_service.dart';
 import '../l10n/app_strings.dart';
 import '../models/care_models.dart';
+import '../models/cared_for.dart';
 import '../models/home_status.dart';
 import '../utils/formatters.dart';
 
@@ -21,7 +22,7 @@ enum LoadStatus { loading, ready, offline, failed }
 /// Raaey backend ([isLive]), or sample data when the app was built without one.
 class AppState extends ChangeNotifier {
   AppState({
-    Locale locale = const Locale('ar'),
+    Locale locale = const Locale('en'),
     AppMode mode = AppMode.caregiver,
     RaaeyService? service,
     bool signedIn = false,
@@ -78,6 +79,7 @@ class AppState extends ChangeNotifier {
   Timer? _checkTimer;
   Timer? _retryTimer;
   HomeStatus? _home;
+  CaredFor _person = CaredFor.unknown;
   bool _online = false;
   bool _refreshing = false;
   bool _refreshAgain = false;
@@ -109,6 +111,9 @@ class AppState extends ChangeNotifier {
 
   /// What the backend last told us. Null until the first answer.
   HomeStatus? get home => _home;
+
+  /// Who every text in the app is about.
+  CaredFor get person => isLive ? _person : CaredFor.sample;
 
   /// Whether changes reach this phone at once right now.
   bool get online => _online;
@@ -225,6 +230,7 @@ class AppState extends ChangeNotifier {
       // Mom can always ask for help and call, even without internet.
       _home ??= await live.remembered();
       if (_disposed) return;
+      _person = _home?.person ?? _person;
       _status = LoadStatus.ready;
       notifyListeners();
     }
@@ -307,6 +313,7 @@ class AppState extends ChangeNotifier {
   void _applyHome(HomeStatus home) {
     final before = _home;
     _home = home;
+    _person = home.person;
     if (_mode == AppMode.caregiver) {
       // Opened here, but telling the backend failed at the time.
       for (final alert in home.alerts) {
@@ -346,6 +353,7 @@ class AppState extends ChangeNotifier {
     _checkTimer = null;
     _retryTimer?.cancel();
     _home = null;
+    _person = CaredFor.unknown;
     _online = false;
     _help = HelpStatus.none;
     _helpAlertId = null;
@@ -425,6 +433,21 @@ class AppState extends ChangeNotifier {
   }
 
   // ------------------------------------------------------------ account
+
+  /// Asks the backend who this caregiver cares for.
+  Future<void> loadPerson() async => _setPerson(await _live!.person());
+
+  /// Throws a [ServiceException] when it can't be saved.
+  Future<void> savePerson(CaredFor person) async {
+    await _live!.savePerson(person);
+    _setPerson(person);
+  }
+
+  void _setPerson(CaredFor person) {
+    if (_disposed) return;
+    _person = person;
+    notifyListeners();
+  }
 
   void finishSignIn() {
     _signedIn = true;
@@ -510,8 +533,12 @@ class AppState extends ChangeNotifier {
   }
 
   void callMom() {
-    // The backend doesn't know Mom's number yet, so don't pretend to call.
-    if (isLive) return _showToast(ToastKind.momNumberMissing);
+    if (isLive) {
+      final number = person.phone;
+      if (number == null) return _showToast(ToastKind.momNumberMissing);
+      _dial(number);
+      return;
+    }
     _showToast(ToastKind.calling, target: CallTarget.mom);
     _addLog(const LogEntry(LogKind.call, actor: Actor.caregiver, target: CallTarget.mom));
   }

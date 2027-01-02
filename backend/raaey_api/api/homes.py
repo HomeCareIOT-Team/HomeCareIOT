@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from raaey_api.dependencies import CurrentCaregiver, Db, LimiterDep, MemberHome, SecretsDep
 from raaey_api.errors import ApiError
 from raaey_api.live import Topic, announce
-from raaey_api.models import Device, DeviceKind, Home, HomeMember, LinkCode, User
+from raaey_api.models import Device, DeviceKind, Gender, Home, HomeMember, LinkCode, User
 from raaey_api.security import new_link_code
 
 router = APIRouter(tags=["homes"])
@@ -29,11 +29,16 @@ Name = Annotated[
 ]
 
 
+PhoneNumber = Annotated[str, StringConstraints(pattern=r"^\+[1-9][0-9]{7,14}$")]
+
+
 class HomeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     parent_name: str | None
+    parent_gender: Gender | None
+    parent_phone: str | None
     timezone: str
 
 
@@ -49,7 +54,11 @@ class NameChange(BaseModel):
 
 
 class HomeChange(BaseModel):
-    parent_name: Name
+    """Only what is sent changes. A number can be removed, a name can't."""
+
+    parent_name: Name = ""
+    parent_gender: Gender = Gender.FEMALE
+    parent_phone: PhoneNumber | None = None
 
 
 class LinkCodeRequest(BaseModel):
@@ -103,7 +112,8 @@ async def change_my_name(body: NameChange, caregiver: CurrentCaregiver, db: Db) 
 
 @router.patch("/homes/{home_id}")
 async def change_home(body: HomeChange, home: MemberHome, db: Db) -> HomeOut:
-    home.parent_name = body.parent_name
+    for field in body.model_fields_set:
+        setattr(home, field, getattr(body, field))
     await announce(db, home.id, Topic.HOME)
     return HomeOut.model_validate(home)
 

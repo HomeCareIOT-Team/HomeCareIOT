@@ -50,6 +50,13 @@ class DeviceKind(StrEnum):
     PARENT_PHONE = "parent_phone"
 
 
+class Gender(StrEnum):
+    """For the right words in Arabic and English, nothing else."""
+
+    FEMALE = "female"
+    MALE = "male"
+
+
 class RoutineType(StrEnum):
     MED = "med"
     MEAL = "meal"
@@ -130,9 +137,17 @@ class User(Row, Base):
 
 
 class Home(Row, Base):
-    __tablename__ = "homes"
+    """The person being cared for, and everything that belongs to them."""
 
+    __tablename__ = "homes"
+    __table_args__ = (
+        CheckConstraint(r"parent_phone ~ '^\+[1-9][0-9]{7,14}$'", name="parent_phone_format"),
+    )
+
+    # Empty until the caregiver has filled them in.
     parent_name: Mapped[str | None] = mapped_column(String(80))
+    parent_gender: Mapped[Gender | None] = mapped_column(_choice(Gender, "parent_gender"))
+    parent_phone: Mapped[str | None] = mapped_column(String(16))
     timezone: Mapped[str] = mapped_column(String(64), server_default="Africa/Cairo")
 
 

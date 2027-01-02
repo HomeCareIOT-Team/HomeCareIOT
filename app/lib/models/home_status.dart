@@ -1,4 +1,5 @@
 import 'care_models.dart';
+import 'cared_for.dart';
 
 /// What the backend knows about Mom's home right now.
 class HomeStatus {
@@ -8,6 +9,7 @@ class HomeStatus {
     this.devices = const [],
     this.caregivers = const [],
     this.myName,
+    this.person = CaredFor.unknown,
   });
 
   /// Newest first. Mom's phone only gets the ones that are still active.
@@ -24,6 +26,9 @@ class HomeStatus {
 
   /// The signed-in caregiver's name, if they have given one.
   final String? myName;
+
+  /// Who is being cared for.
+  final CaredFor person;
 
   /// The alert to show first: the newest one nobody has seen yet, and a request
   /// for help before a possible fall.
@@ -51,6 +56,7 @@ class HomeStatus {
         devices: devices,
         caregivers: caregivers,
         myName: myName,
+        person: person,
       );
 }
 
