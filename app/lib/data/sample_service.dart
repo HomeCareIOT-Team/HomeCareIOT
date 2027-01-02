@@ -22,7 +22,7 @@ class SampleRaaeyService implements RaaeyService {
 
   static const _routineKey = 'raaey.routine';
 
-  @override
+  /// Loads what the app shows when it opens. Throws a [ServiceException] when it can't.
   Future<CareData> load() async {
     if (delay > Duration.zero) await Future<void>.delayed(delay);
     if (problem != null) throw ServiceException(problem!);
@@ -73,7 +73,6 @@ class SampleRaaeyService implements RaaeyService {
     if (problem != null) throw ServiceException(problem!);
   }
 
-  @override
   Future<void> saveRoutine(List<RoutineItem> routine) async {
     if (problem != null) throw ServiceException(problem!);
     final prefs = await SharedPreferences.getInstance();

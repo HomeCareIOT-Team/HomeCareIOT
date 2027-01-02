@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from raaey_api.api import alerts, auth, devices, health, homes
+from raaey_api.api import alerts, auth, devices, health, homes, routine
 from raaey_api.api import live as live_api
 from raaey_api.config import Settings, get_settings
 from raaey_api.database import Database
@@ -51,7 +51,7 @@ def create_app(settings: Settings | None = None, firebase: Firebase | None = Non
     app.state.firebase = firebase or Firebase(settings.firebase_project_id)
     app.state.limiter = Limiter(database, secrets)
     install_error_handlers(app)
-    for module in (health, auth, homes, devices, alerts, live_api):
+    for module in (health, auth, homes, devices, alerts, routine, live_api):
         app.include_router(module.router)
     # The last one added runs first: every response gets an ID, even a refusal.
     if settings.cors_origins:

@@ -28,9 +28,14 @@ On a real phone `localhost` is the phone itself, so use the backend's own addres
 Release builds refuse an address that isn't `https://`.
 
 What isn't real yet in a connected app says so on the screen: rooms, live view,
-sleep and routine scores, and the camera switch. Mom's routine is kept only on the
-caregiver's phone. **A caregiver whose app is closed is not told about an alert**
-until push notifications are added.
+sleep and routine scores, and the camera switch. The sample app's spoken reminder has
+no sound yet, so a connected app doesn't show it. **A closed app is not told about
+anything**, neither an alert nor a medicine, until push notifications are added.
+
+The routine is kept by the backend. What a caregiver adds shows on the parent's phone,
+which asks at the right time and still does so without internet. "I took it" and
+"Later" are saved on that phone until they arrive. After two hours it stops asking by
+itself, because a late dose can do harm; the caregiver then sees "Not confirmed".
 
 ## What's included
 

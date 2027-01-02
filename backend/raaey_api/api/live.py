@@ -3,7 +3,7 @@
 1. Connect to /live and send {"token": "<access token or device key>"}.
 2. The server answers {"type": "ready"}. Load everything now.
 3. {"type": "changed", "home_id": "...", "topic": "alerts"} means: load that
-   again. Topics are alerts, devices and home.
+   again. Topics are alerts, devices, home and routine.
 4. {"type": "ping"} arrives every 20 seconds. After 60 seconds of silence,
    connect again.
 

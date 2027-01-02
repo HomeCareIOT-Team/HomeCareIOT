@@ -46,7 +46,9 @@ class _ParentLinkingState extends State<ParentLinking> {
               ServiceProblem.wrongCode => s.parentCodeWrong,
               ServiceProblem.offline => s.offlineBody,
               ServiceProblem.tooManyTries => s.tooManyTries,
-              ServiceProblem.failed || ServiceProblem.signedOut => s.somethingWrong,
+              ServiceProblem.failed ||
+              ServiceProblem.refused ||
+              ServiceProblem.signedOut => s.somethingWrong,
             });
       }
     } finally {

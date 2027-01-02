@@ -363,7 +363,7 @@ def test_live_updates_survive_a_lost_database_connection(home: Home, engine: Eng
             )
         assert ended == 1
         # After reconnecting, it says to reload everything, as it may have missed something.
-        topics = {next_change(ahmed)["topic"] for _ in range(3)}
-        assert topics == {"alerts", "devices", "home"}
+        topics = {next_change(ahmed)["topic"] for _ in range(4)}
+        assert topics == {"alerts", "devices", "home", "routine"}
         home.raise_alert()
         assert next_change(ahmed)["topic"] == "alerts"

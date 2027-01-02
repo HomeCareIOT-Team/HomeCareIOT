@@ -73,7 +73,9 @@ class _CaregiverOnboardingState extends State<CaregiverOnboarding> {
             ServiceProblem.wrongCode => wrongCode,
             ServiceProblem.offline => s.offlineBody,
             ServiceProblem.tooManyTries => s.tooManyTries,
-            ServiceProblem.failed || ServiceProblem.signedOut => s.somethingWrong,
+            ServiceProblem.failed ||
+            ServiceProblem.refused ||
+            ServiceProblem.signedOut => s.somethingWrong,
           });
       return false;
     } finally {

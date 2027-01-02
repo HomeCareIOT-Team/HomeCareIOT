@@ -130,7 +130,11 @@ class _ParentHome extends StatelessWidget {
     final live = state.isLive;
     final name = state.firstContact?.name ?? s.someone;
     final medValue = next == null
-        ? (live ? s.noMedicine : s.parentMedValue)
+        ? (!live
+            ? s.parentMedValue
+            : state.routine.any((i) => i.type == RoutineType.med)
+                ? s.noMoreMedicine
+                : s.noMedicine)
         : '${next.nameFor(s.isArabic)} · ${formatTime(next.minutes, s)}';
     final taken = state.medTaken;
 
@@ -160,7 +164,7 @@ class _ParentHome extends StatelessWidget {
         const SizedBox(height: 24),
         const _Clock(),
         const SizedBox(height: 18),
-        _MedicineCard(medValue: medValue, taken: taken, onTake: live && next == null ? null : state.takeMedicine),
+        _MedicineCard(medValue: medValue, taken: taken, onTake: live && (next == null || !state.canTake(next)) ? null : state.takeMedicine),
         const Spacer(),
         const SizedBox(height: 18),
         _BigButton(
@@ -203,6 +207,9 @@ class _ParentHome extends StatelessWidget {
   }
 }
 
+String _greeting(DateTime now, AppStrings s) =>
+    now.hour >= 12 || now.hour < 4 ? s.eveningGreeting : s.parentGreeting;
+
 /// Greeting, time and date. Keeps itself up to date on a real phone.
 class _Clock extends StatefulWidget {
   const _Clock();
@@ -240,7 +247,7 @@ class _ClockState extends State<_Clock> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          live && (now.hour >= 12 || now.hour < 4) ? s.eveningGreeting : s.parentGreeting,
+          live ? _greeting(now, s) : s.parentGreeting,
           style: rx(20, color: RaaeyColors.inkSecondary),
         ),
         Text(
@@ -600,8 +607,14 @@ class _VoiceReminder extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
-    final next = state.nextMedicine;
-    final prompt = next == null ? s.voicePrompt : s.voicePromptFor(next.nameFor(s.isArabic));
+    final live = state.isLive;
+    final next = live ? state.reminderItem : state.nextMedicine;
+    final med = next == null || next.type == RoutineType.med;
+    final prompt = next == null
+        ? s.voicePrompt
+        : med
+            ? s.voicePromptFor(next.nameFor(s.isArabic))
+            : s.timeFor(next.nameFor(s.isArabic));
 
     return _ParentPage(
       children: [
@@ -609,6 +622,8 @@ class _VoiceReminder extends StatelessWidget {
           children: [
             RaaeyLogo.symbol(width: 30),
             const Spacer(),
+            // No sound in the real app yet, so no buttons for it.
+            if (!live) ...[
             CircleIconButton(
               icon: Icons.replay_rounded,
               onTap: () {},
@@ -630,17 +645,36 @@ class _VoiceReminder extends StatelessWidget {
                 BorderSide(color: RaaeyColors.parentButtonBorder),
               ),
             ),
+            ],
           ],
         ),
         const SizedBox(height: 22),
         Text(
-          s.voiceGreeting,
+          live ? _greeting(state.now(), s) : s.voiceGreeting,
           style: rx(30, weight: FontWeight.w700, color: RaaeyColors.navy, height: 1.35),
         ),
         const SizedBox(height: 12),
-        Text(prompt, style: rx(20, height: 1.6)),
+        Text(prompt, style: rx(live ? 24 : 20, height: 1.5)),
         const SizedBox(height: 18),
-        Container(
+        if (live && next != null)
+          Row(
+            children: [
+              IconTile(
+                routineIcon(next),
+                size: 72,
+                radius: 22,
+                iconSize: 38,
+                background: RaaeyColors.emeraldTint,
+                foreground: RaaeyColors.emeraldText,
+              ),
+              const SizedBox(width: 16),
+              Text(
+                formatTime(next.minutes, s),
+                style: rx(30, weight: FontWeight.w600, color: RaaeyColors.navy),
+              ),
+            ],
+          ),
+        if (!live) Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           decoration: BoxDecoration(
             color: const Color(0xB8FFFFFF),
@@ -658,7 +692,7 @@ class _VoiceReminder extends StatelessWidget {
         const Spacer(),
         const SizedBox(height: 18),
         _BigButton(
-          label: s.voiceTook,
+          label: med ? s.voiceTook : s.done,
           icon: Icons.check_circle_rounded,
           onTap: state.reminderTook,
           gradient: const [Color(0xFF22A882), RaaeyColors.emeraldDark],
@@ -738,7 +772,11 @@ class _ReminderDone extends StatelessWidget {
         ),
         const SizedBox(height: 22),
         Text(
-          later ? s.voiceDoneLater : s.voiceDoneTook,
+          later
+              ? s.voiceDoneLater
+              : state.isLive
+                  ? s.reminderDone(state.firstContact?.name ?? s.someone)
+                  : s.voiceDoneTook,
           textAlign: TextAlign.center,
           style: rx(24, weight: FontWeight.w600, color: RaaeyColors.navy, height: 1.55),
         ),

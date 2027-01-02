@@ -40,7 +40,7 @@ class RoutineScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: state.isLive
-              ? InfoNote(s.routineLocalNote)
+              ? InfoNote(s.routineLiveNote)
               : Text(
                   s.routineSub,
                   style: rx(14, color: RaaeyColors.inkSecondary, height: 1.65),
@@ -87,6 +87,9 @@ class _RoutineRow extends StatelessWidget {
       formatDays(item.days, s),
       if (!item.remind) s.routineNoReminder,
     ].join(' · ');
+
+    final today = state.todayOf(item);
+    final overdue = item.type == RoutineType.med && item.remind && state.isOverdue(item);
 
     return Container(
       decoration: BoxDecoration(
@@ -142,6 +145,20 @@ class _RoutineRow extends StatelessWidget {
                               Text(details, style: rx(12.5, color: RaaeyColors.inkSecondary)),
                             ],
                           ),
+                          if (today?.takenAt case final at?) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              '${item.type == RoutineType.med ? s.parentTaken : s.done} · '
+                              '${formatTime(at.hour * 60 + at.minute, s)}',
+                              style: rx(12.5, weight: FontWeight.w600, color: RaaeyColors.emeraldText),
+                            ),
+                          ] else if (overdue) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              s.notConfirmed,
+                              style: rx(12.5, weight: FontWeight.w600, color: RaaeyColors.amberText),
+                            ),
+                          ],
                         ],
                       ),
                     ),

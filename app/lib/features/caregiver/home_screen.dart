@@ -28,6 +28,7 @@ class HomeScreen extends StatelessWidget {
         if (state.alertActive) const _AlertHero() else const _StatusHero(),
         if (state.home != null && !state.person.isKnown) const _WhoStrip(),
         if (state.showMedStrip) const _MedicineStrip(),
+        for (final item in state.unconfirmed) _MedicineStrip(key: ValueKey(item.id), item: item),
         const _RoutineCard(),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -262,15 +263,30 @@ class _AlertHero extends StatelessWidget {
   }
 }
 
-/// "2:00 pm medicine not confirmed yet" with the Remind button.
+/// A medicine that wasn't confirmed, with the Remind button. Without [item], the
+/// sample one.
 class _MedicineStrip extends StatelessWidget {
-  const _MedicineStrip();
+  const _MedicineStrip({super.key, this.item});
+
+  final RoutineItem? item;
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final s = AppStrings.of(context);
-    final sent = state.reminderSent;
+    final item = this.item;
+    final sent = item == null ? state.reminderSent : state.justReminded(item);
+    final title = item == null
+        ? s.medStrip
+        : s.notConfirmedAt(item.nameFor(s.isArabic), formatTime(item.minutes, s));
+    final later = item != null && state.todayOf(item)?.state == ReminderState.snoozed;
+    final subtitle = item == null
+        ? (sent ? s.medStripSent : s.medStripSub)
+        : sent
+            ? s.reminderSentLive
+            : later
+                ? s.logLater
+                : s.notConfirmedSub;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -294,10 +310,10 @@ class _MedicineStrip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.medStrip, style: rx(14, weight: FontWeight.w600, height: 1.4)),
+                Text(title, style: rx(14, weight: FontWeight.w600, height: 1.4)),
                 const SizedBox(height: 3),
                 Text(
-                  sent ? s.medStripSent : s.medStripSub,
+                  subtitle,
                   style: rx(12, color: RaaeyColors.amberSub),
                 ),
               ],
@@ -305,7 +321,11 @@ class _MedicineStrip extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Pressable(
-            onTap: sent ? null : state.remindMom,
+            onTap: sent
+                ? null
+                : item == null
+                    ? state.remindMom
+                    : () => state.remindAbout(item),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               constraints: const BoxConstraints(minHeight: 44),

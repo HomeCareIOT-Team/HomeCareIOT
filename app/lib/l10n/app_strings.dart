@@ -326,8 +326,14 @@ abstract class AppStrings {
   String get nameHint;
   String get nameMissing;
   String get tooManyTries;
-  String get routineLocalNote;
-  String get toastRoutineSavedHere;
+  String get routineLiveNote;
+  String get routineRemindLive;
+  String get toastRoutineLive;
+  String get toastReminderWaiting;
+  String get noMoreMedicine;
+  String get notConfirmed;
+  String get notConfirmedSub;
+  String get reminderSentLive;
   String get toastMomNumber;
   String get personTitle;
   String get personBody;
@@ -368,6 +374,10 @@ abstract class AppStrings {
   String get numGas;
 
   String voicePromptFor(String medicine);
+  String timeFor(String item);
+  String notConfirmedAt(String medicine, String time);
+  String tookItem(String medicine);
+  String reminderDone(String caregiver);
   String callingName(String name) => '$calling $name';
   String logCallTo(String name) => '$logCall $name';
 }
@@ -687,8 +697,14 @@ class AppStringsEn extends AppStrings {
   @override String get nameHint => 'e.g. Ahmed';
   @override String get nameMissing => 'Enter your name.';
   @override String get tooManyTries => 'Too many tries. Wait a little, then try again.';
-  @override String get routineLocalNote => "Saved on this phone only. Reminders on $_who's phone aren't available yet.";
-  @override String get toastRoutineSavedHere => 'Saved on this phone';
+  @override String get routineLiveNote => "What you add here shows on $_who's phone. For now it only reminds $_her while Raaey is open there.";
+  @override String get routineRemindLive => 'With “I took it” and “Later” on $_hers phone';
+  @override String get toastRoutineLive => 'Routine saved';
+  @override String get toastReminderWaiting => "It will show when Raaey is open on $_who's phone";
+  @override String get noMoreMedicine => 'No more medicine today';
+  @override String get notConfirmed => 'Not confirmed';
+  @override String get notConfirmedSub => '$_sheFirst ${_g("hasn't", "hasn't", "haven't")} tapped “I took it” yet';
+  @override String get reminderSentLive => 'You asked $_her again';
   @override String get toastMomNumber => "Add $_who's number in Settings to call from here.";
   @override String get personTitle => 'Who are you caring for?';
   @override String get personBody => 'Use the name you call them. Both apps will show it.';
@@ -729,6 +745,14 @@ class AppStringsEn extends AppStrings {
   @override
   String voicePromptFor(String medicine) =>
       "It's time for your $medicine. Have you taken it?";
+  @override
+  String timeFor(String item) => "It's time: $item";
+  @override
+  String notConfirmedAt(String medicine, String time) => '$medicine · $time';
+  @override
+  String tookItem(String medicine) => 'Took $medicine';
+  @override
+  String reminderDone(String caregiver) => "Wonderful, stay well. I'll let $caregiver know.";
 }
 
 class AppStringsAr extends AppStrings {
@@ -1037,8 +1061,14 @@ class AppStringsAr extends AppStrings {
   @override String get nameHint => 'مثلاً أحمد';
   @override String get nameMissing => 'اكتب اسمك.';
   @override String get tooManyTries => 'محاولات كتير. استنى شوية وحاول تاني.';
-  @override String get routineLocalNote => 'محفوظ على الموبايل ده بس. التذكير على موبايل $_who لسه مش متاح.';
-  @override String get toastRoutineSavedHere => 'اتحفظ على الموبايل ده';
+  @override String get routineLiveNote => 'اللي بتضيفه هنا بيظهر على موبايل $_who. التذكير دلوقتي بيشتغل بس وراعي مفتوح هناك.';
+  @override String get routineRemindLive => 'مع «خدته» و«بعدين» على ${_g('موبايلها', 'موبايله')}';
+  @override String get toastRoutineLive => 'الروتين اتحفظ';
+  @override String get toastReminderWaiting => 'هيظهر لما راعي يتفتح على موبايل $_who';
+  @override String get noMoreMedicine => 'مفيش دوا تاني النهارده';
+  @override String get notConfirmed => 'لسه ما اتأكدش';
+  @override String get notConfirmedSub => 'لسه ${_g('ما داستش', 'ما داسش')} على «خدته»';
+  @override String get reminderSentLive => _g('فكّرتها تاني', 'فكّرته تاني');
   @override String get toastMomNumber => 'ضيف رقم $_who من الإعدادات عشان تقدر تتصل من هنا.';
   @override String get personTitle => 'مين اللي بتطمّن عليه؟';
   @override String get personBody => 'اكتب الاسم اللي بتناديه بيه. هيظهر في التطبيقين.';
@@ -1080,4 +1110,13 @@ class AppStringsAr extends AppStrings {
   @override
   String voicePromptFor(String medicine) =>
       'ده ميعاد $medicine. ${_g('أخدتيه', 'أخدته')}؟';
+  @override
+  String timeFor(String item) => 'ده ميعاد: $item';
+  @override
+  String notConfirmedAt(String medicine, String time) => '$medicine · $time';
+  @override
+  String tookItem(String medicine) => '${_g('خدت', 'خد')} $medicine';
+  @override
+  String reminderDone(String caregiver) =>
+      'تمام، ربنا ${_g('يديكي', 'يديك')} الصحة. هبلّغ $caregiver.';
 }

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/care_models.dart';
 
-/// Converts Mom's routine to and from JSON, for saving it on the phone (and
-/// later for the backend).
+/// Converts the sample routine to and from JSON, for saving it on the phone.
 abstract final class RoutineCodec {
   /// Icons a routine item may carry, by a stable name. Icons are stored by
   /// name rather than code point so the app's icon font can stay trimmed.
@@ -34,7 +33,7 @@ abstract final class RoutineCodec {
   static List<RoutineItem> decode(List<Object?> json) => [
         for (final raw in json.cast<Map<String, Object?>>())
           RoutineItem(
-            id: raw['id']! as int,
+            id: '${raw['id']}',
             type: RoutineType.values.byName(raw['type']! as String),
             customType: raw['customType'] as String?,
             icon: _icons[raw['icon']],

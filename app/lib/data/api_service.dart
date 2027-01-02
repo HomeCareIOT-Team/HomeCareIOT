@@ -6,12 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/care_models.dart';
 import '../models/cared_for.dart';
 import '../models/home_status.dart';
+import 'answer_sender.dart';
 import 'api_client.dart';
 import 'help_sender.dart';
 import 'live_connection.dart';
 import 'phone_sign_in.dart';
 import 'raaey_service.dart';
-import 'routine_codec.dart';
 
 /// The Raaey backend (`backend/` in this repository).
 class ApiRaaeyService implements LiveRaaeyService {
@@ -29,9 +29,9 @@ class ApiRaaeyService implements LiveRaaeyService {
   final _updates = StreamController<ServiceUpdate>.broadcast();
   String? _homeId;
 
-  static const _routineKey = 'raaey.live.routine';
   static const _contactsKey = 'raaey.contacts';
   static const _personKey = 'raaey.person';
+  static const _routineKey = 'raaey.parent.routine';
 
   late final _live = LiveConnection(
     uri: api.base.replace(scheme: api.base.scheme == 'https' ? 'wss' : 'ws', path: '/live'),
@@ -51,6 +51,14 @@ class ApiRaaeyService implements LiveRaaeyService {
     onProgress: (status, alert) => _add(HelpProgress(status, alert: alert)),
   );
 
+  late final _answers = AnswerSender(
+    send: (answer) => api.post(
+      '/device/routine/${answer.itemId}/answer',
+      answer.toJson()..remove('item'),
+    ),
+    onSent: () => _add(const HomeChanged()),
+  );
+
   void _add(ServiceUpdate update) {
     if (!_updates.isClosed) _updates.add(update);
   }
@@ -64,7 +72,7 @@ class ApiRaaeyService implements LiveRaaeyService {
   @override
   Future<void> connect() async {
     _live.start();
-    if (mode == AppMode.parent) await _help.resume();
+    if (mode == AppMode.parent) await Future.wait([_help.resume(), _answers.resume()]);
   }
 
   @override
@@ -169,10 +177,11 @@ class ApiRaaeyService implements LiveRaaeyService {
   Future<HomeStatus> _careStatus() async {
     final me = await _me();
     final home = '/homes/$_homeId';
-    final [alerts, events, devices] = await Future.wait([
+    final [alerts, events, devices, routine] = await Future.wait([
       api.get('$home/alerts'),
       api.get('$home/events'),
       api.get('$home/devices'),
+      api.get('$home/routine'),
     ]);
     return HomeStatus(
       myName: me['name'] as String?,
@@ -182,6 +191,8 @@ class ApiRaaeyService implements LiveRaaeyService {
       devices: [
         for (final json in devices as List<dynamic>) _device(json as Map<String, dynamic>),
       ],
+      routine: _routine(routine),
+      loadedAt: DateTime.now(),
     );
   }
 
@@ -203,17 +214,29 @@ class ApiRaaeyService implements LiveRaaeyService {
   }
 
   Future<HomeStatus> _parentStatus() async {
-    final [me, alerts] = await Future.wait([api.get('/device/me'), api.get('/device/alerts')]);
+    final [me, alerts, routine] = await Future.wait([
+      api.get('/device/me'),
+      api.get('/device/alerts'),
+      api.get('/device/routine'),
+    ]);
+    final now = DateTime.now();
     final contacts = (me as Map<String, dynamic>)['caregivers'] as List<dynamic>;
-    unawaited(_remember(contacts, me));
+    unawaited(_remember(contacts, me, routine as List<dynamic>, now));
     return HomeStatus(
       person: _person(me),
       caregivers: _contacts(contacts),
       alerts: [for (final json in alerts as List<dynamic>) _alert(json)],
+      routine: _routine(routine),
+      loadedAt: now,
     );
   }
 
-  Future<void> _remember(List<dynamic> contacts, Map<String, dynamic> me) async {
+  Future<void> _remember(
+    List<dynamic> contacts,
+    Map<String, dynamic> me,
+    List<dynamic> routine,
+    DateTime now,
+  ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_contactsKey, jsonEncode(contacts));
@@ -221,16 +244,23 @@ class ApiRaaeyService implements LiveRaaeyService {
         _personKey,
         jsonEncode({for (final key in const ['parent_name', 'parent_gender']) key: me[key]}),
       );
+      await prefs.setString(
+        _routineKey,
+        jsonEncode({'at': now.toUtc().toIso8601String(), 'items': routine}),
+      );
     } on Object {
-      // Then calling only works with internet, as before.
+      // Then calling and reminders only work with internet.
     }
   }
 
   @override
   Future<HomeStatus?> remembered() async {
+    await _answers.restore();
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_contactsKey);
+      final routine =
+          jsonDecode(prefs.getString(_routineKey) ?? '{}') as Map<String, dynamic>;
       final person = prefs.getString(_personKey);
       return saved == null
           ? null
@@ -239,6 +269,8 @@ class ApiRaaeyService implements LiveRaaeyService {
               person: person == null
                   ? CaredFor.unknown
                   : _person(jsonDecode(person) as Map<String, dynamic>),
+              routine: _routine(routine['items'] ?? const <dynamic>[]),
+              loadedAt: _time(routine['at']),
             );
     } on Object {
       return null;
@@ -293,6 +325,7 @@ class ApiRaaeyService implements LiveRaaeyService {
       at: _time(json['created_at'])!,
       caregiver: json['by_caregiver'] as String?,
       byParent: json['by_parent'] as bool,
+      detail: json['detail'] as String?,
     );
   }
 
@@ -317,31 +350,58 @@ class ApiRaaeyService implements LiveRaaeyService {
       ));
 
   // ------------------------------------------------------------------- routine
-  // Kept on the caregiver's phone until the backend can store it (phase 7).
 
   @override
-  Future<CareData> load() async {
-    try {
-      final saved = (await SharedPreferences.getInstance()).getString(_routineKey);
-      if (saved != null) {
-        return CareData(routine: RoutineCodec.decode(jsonDecode(saved) as List<Object?>));
-      }
-    } on Object {
-      // Saved by a version that no longer reads: start over.
-    }
-    return const CareData(routine: []);
-  }
+  Future<RoutineItem> saveItem(RoutineItem item) async => _item(await api.put(
+        '${await _home()}/routine/${item.id}',
+        {
+          'type': item.type.name,
+          'custom_type': item.customType,
+          'name': item.name,
+          'minute_of_day': item.minutes,
+          'days': item.days.toList()..sort(),
+          'remind': item.remind,
+        },
+      ));
 
   @override
-  Future<void> saveRoutine(List<RoutineItem> routine) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_routineKey, jsonEncode(RoutineCodec.encode(routine)));
+  Future<void> removeItem(String id) async => api.delete('${await _home()}/routine/$id');
+
+  @override
+  Future<RoutineItem> remindNow(String id) async =>
+      _item(await api.post('${await _home()}/routine/$id/remind'));
+
+  @override
+  void answerReminder(RoutineAnswer answer) => unawaited(_answers.add(answer));
+
+  @override
+  List<RoutineAnswer> get pendingAnswers => _answers.pending;
+
+  static List<RoutineItem> _routine(Object? json) =>
+      [for (final item in json! as List<dynamic>) _item(item)];
+
+  static RoutineItem _item(Object? answer) {
+    final json = answer! as Map<String, dynamic>;
+    final type = RoutineType.values.asNameMap()[json['type']] ?? RoutineType.custom;
+    return RoutineItem(
+      id: json['id'] as String,
+      type: type,
+      customType: json['custom_type'] as String?,
+      name: json['name'] as String,
+      minutes: json['minute_of_day'] as int,
+      days: {for (final day in json['days'] as List<dynamic>) day as int},
+      remind: json['remind'] as bool,
+      today: json['today'] == null
+          ? null
+          : RoutineToday.fromJson(json['today'] as Map<String, dynamic>),
+    );
   }
 
   @override
   void dispose() {
     _live.stop();
     _help.dispose();
+    _answers.dispose();
     api.close();
     unawaited(_updates.close());
   }

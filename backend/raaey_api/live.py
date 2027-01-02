@@ -29,6 +29,7 @@ class Topic(StrEnum):
     ALERTS = "alerts"
     DEVICES = "devices"
     HOME = "home"
+    ROUTINE = "routine"
 
 
 Change = tuple[UUID, Topic]

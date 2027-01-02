@@ -42,6 +42,74 @@ enum RoutineType { med, meal, activity, sleep, custom }
 /// 0 Sat, 1 Sun, 2 Mon, 3 Tue, 4 Wed, 5 Thu, 6 Fri.
 const allDays = <int>{0, 1, 2, 3, 4, 5, 6};
 
+/// What happened to a routine item on one day.
+enum ReminderState { pending, sent, snoozed, taken, missed }
+
+/// How a routine item stands today, as the backend sees it.
+class RoutineToday {
+  const RoutineToday({
+    required this.dueAt,
+    required this.remindAt,
+    this.state = ReminderState.pending,
+    this.takenAt,
+  });
+
+  factory RoutineToday.fromJson(Map<String, dynamic> json) => RoutineToday(
+        dueAt: DateTime.parse(json['due_at'] as String).toLocal(),
+        remindAt: DateTime.parse(json['remind_at'] as String).toLocal(),
+        state: ReminderState.values.asNameMap()[json['status']] ?? ReminderState.pending,
+        takenAt: DateTime.tryParse('${json['taken_at']}')?.toLocal(),
+      );
+
+  final DateTime dueAt;
+
+  /// When to ask. Later than [dueAt] after "Remind me later".
+  final DateTime remindAt;
+  final ReminderState state;
+  final DateTime? takenAt;
+
+  bool get taken => state == ReminderState.taken;
+}
+
+/// "I took it" or "Later", pressed on the parent's phone.
+class RoutineAnswer {
+  const RoutineAnswer({
+    required this.itemId,
+    required this.dueAt,
+    required this.at,
+    required this.taken,
+  });
+
+  factory RoutineAnswer.fromJson(Map<String, dynamic> json) => RoutineAnswer(
+        itemId: json['item'] as String,
+        dueAt: DateTime.parse(json['due_at'] as String),
+        at: DateTime.parse(json['at'] as String),
+        taken: json['answer'] == 'taken',
+      );
+
+  static const later = Duration(minutes: 30);
+
+  final String itemId;
+  final DateTime dueAt;
+  final DateTime at;
+  final bool taken;
+
+  /// How the item stands once this answer has arrived.
+  RoutineToday get result => RoutineToday(
+        dueAt: dueAt,
+        remindAt: taken ? dueAt : at.add(later),
+        state: taken ? ReminderState.taken : ReminderState.snoozed,
+        takenAt: taken ? at : null,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'item': itemId,
+        'due_at': dueAt.toUtc().toIso8601String(),
+        'at': at.toUtc().toIso8601String(),
+        'answer': taken ? 'taken' : 'later',
+      };
+}
+
 class RoutineItem {
   const RoutineItem({
     required this.id,
@@ -53,9 +121,10 @@ class RoutineItem {
     this.name,
     this.customType,
     this.icon,
+    this.today,
   }) : assert(sampleName != null || name != null);
 
-  final int id;
+  final String id;
   final RoutineType type;
 
   /// Name of a user-defined type when [type] is [RoutineType.custom].
@@ -75,6 +144,9 @@ class RoutineItem {
   final Set<int> days;
   final bool remind;
 
+  /// Null on sample data, and when it isn't due today.
+  final RoutineToday? today;
+
   String nameFor(bool arabic) => name ?? sampleName!.of(arabic);
 
   RoutineItem withRemind(bool value) => RoutineItem(
@@ -87,6 +159,7 @@ class RoutineItem {
         minutes: minutes,
         days: days,
         remind: value,
+        today: today,
       );
 }
 
@@ -145,7 +218,8 @@ enum ToastKind {
   reminderSent,
   familyNotified,
   routineSaved,
-  routineSavedHere,
+  routineSavedLive,
+  reminderWaiting,
   routineDeleted,
   saveFailed,
   callFailed,

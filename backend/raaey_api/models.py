@@ -259,6 +259,9 @@ class RoutineItem(Row, Base):
     # 0 is Saturday, as in the app.
     days: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger))
     remind: Mapped[bool] = mapped_column(server_default=text("true"))
+    # When its time or days last changed. Nobody is asked about a time that had
+    # already passed by then.
+    scheduled_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
     # Removed items stay, so past reminders still make sense.
     deleted_at: Mapped[datetime | None]

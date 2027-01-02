@@ -8,16 +8,6 @@ import '../models/home_status.dart';
 /// [ApiRaaeyService] is the real one. Without a backend address the apps run on
 /// [SampleRaaeyService] instead.
 abstract class RaaeyService {
-  /// Loads what the app shows when it opens.
-  ///
-  /// Throws a [ServiceException] when it can't.
-  Future<CareData> load();
-
-  /// Stores Mom's routine after the caregiver changes it.
-  ///
-  /// Throws a [ServiceException] when it can't.
-  Future<void> saveRoutine(List<RoutineItem> routine);
-
   /// Texts a sign-in code to the caregiver's mobile number (10 digits, without
   /// the leading 0).
   ///
@@ -73,6 +63,19 @@ abstract class LiveRaaeyService implements RaaeyService {
   /// Who this caregiver cares for.
   Future<CaredFor> person();
   Future<void> savePerson(CaredFor person);
+
+  /// Adds [item], or changes the one with the same ID.
+  Future<RoutineItem> saveItem(RoutineItem item);
+  Future<void> removeItem(String id);
+
+  /// Asks again on the parent's phone about something that wasn't confirmed.
+  Future<RoutineItem> remindNow(String id);
+
+  /// Keeps the answer on the phone and sends it until the backend has it.
+  void answerReminder(RoutineAnswer answer);
+
+  /// Answers that may not have arrived yet.
+  List<RoutineAnswer> get pendingAnswers;
   Future<void> signOut();
   void dispose();
 }
@@ -106,7 +109,7 @@ class SignedOut extends ServiceUpdate {
   const SignedOut();
 }
 
-/// What the apps load when they open.
+/// What the apps load when they open on sample data.
 class CareData {
   const CareData({required this.routine});
 
@@ -126,6 +129,9 @@ enum ServiceProblem {
 
   /// Too many attempts. Waiting helps.
   tooManyTries,
+
+  /// The backend understood and said no. Sending it again won't help.
+  refused,
 
   /// This phone isn't signed in or linked any more.
   signedOut,

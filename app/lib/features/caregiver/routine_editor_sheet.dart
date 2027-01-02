@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../models/care_models.dart';
@@ -36,7 +37,7 @@ class RoutineEditorSheet extends StatefulWidget {
   const RoutineEditorSheet({super.key, required this.draft, this.editingId});
 
   final RoutineDraft draft;
-  final int? editingId;
+  final String? editingId;
 
   @override
   State<RoutineEditorSheet> createState() => _RoutineEditorSheetState();
@@ -254,7 +255,9 @@ class _RoutineEditorSheetState extends State<RoutineEditorSheet> {
                                 children: [
                                   Text(s.routineRemind, style: rx(14, weight: FontWeight.w600)),
                                   const SizedBox(height: 2),
-                                  Text(s.routineRemindSub, style: rx(12, color: RaaeyColors.inkSecondary)),
+                                  Text(
+                                    state.isLive ? s.routineRemindLive : s.routineRemindSub,
+                                     style: rx(12, color: RaaeyColors.inkSecondary)),
                                 ],
                               ),
                             ),
@@ -341,6 +344,7 @@ class _Field extends StatelessWidget {
         controller: controller,
         style: rx(15),
         textInputAction: TextInputAction.done,
+        inputFormatters: [LengthLimitingTextInputFormatter(80)],
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: rx(15, color: RaaeyColors.inkMuted),

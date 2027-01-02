@@ -64,6 +64,8 @@ class ApiClient {
 
   Future<dynamic> get(String path) => _send('GET', path);
   Future<dynamic> post(String path, [Object? body]) => _send('POST', path, body);
+  Future<dynamic> put(String path, Object body) => _send('PUT', path, body);
+  Future<dynamic> delete(String path) => _send('DELETE', path);
   Future<dynamic> patch(String path, Object body) => _send('PATCH', path, body);
 
   /// For the requests made before this phone has a token.
@@ -126,6 +128,9 @@ class ApiClient {
       if (status >= 200 && status < 300) return body;
       final code = ((body as Map<String, dynamic>)['error'] as Map<String, dynamic>)['code'];
       if (code == 'wrong_code') throw const ServiceException(ServiceProblem.wrongCode);
+      if (const {404, 409, 422}.contains(status)) {
+        throw const ServiceException(ServiceProblem.refused);
+      }
     } on ServiceException {
       rethrow;
     } on Object {

@@ -74,7 +74,14 @@ TimelineItem _fromEvent(CareEvent event, AppState state, AppStrings s) {
           ? null
           : s.logByPerson(event.caregiver!);
   final when = formatWhen(event.at, state.now(), s);
-  return TimelineItem(item.icon, item.title, by == null ? when : '$by · $when', item.tone);
+  final detail = event.detail;
+  final took = event.kind == LogKind.medTaken && detail != null;
+  return TimelineItem(
+    item.icon,
+    took ? s.tookItem(detail) : item.title,
+    [if (!took) ?detail, ?by, when].join(' · '),
+    item.tone,
+  );
 }
 
 /// The words for one alert, real or sample.
@@ -169,7 +176,8 @@ TimelineItem _fromLog(LogEntry e, AppStrings s) {
       ToastKind.routineSaved => (s.toastRoutineSaved, Icons.event_repeat_rounded),
       ToastKind.routineDeleted => (s.toastRoutineDeleted, Icons.delete_rounded),
       ToastKind.saveFailed => (s.toastSaveFailed, Icons.cloud_off_rounded),
-      ToastKind.routineSavedHere => (s.toastRoutineSavedHere, Icons.event_repeat_rounded),
+      ToastKind.routineSavedLive => (s.toastRoutineLive, Icons.event_repeat_rounded),
+      ToastKind.reminderWaiting => (s.toastReminderWaiting, Icons.schedule_rounded),
       ToastKind.callFailed => (s.callFailed(toast.detail!), Icons.phone_disabled_rounded),
       ToastKind.momNumberMissing => (s.toastMomNumber, Icons.contacts_rounded),
       ToastKind.actionFailed => (s.somethingWrong, Icons.cloud_off_rounded),

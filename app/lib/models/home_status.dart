@@ -10,6 +10,8 @@ class HomeStatus {
     this.caregivers = const [],
     this.myName,
     this.person = CaredFor.unknown,
+    this.routine = const [],
+    this.loadedAt,
   });
 
   /// Newest first. Mom's phone only gets the ones that are still active.
@@ -29,6 +31,12 @@ class HomeStatus {
 
   /// Who is being cared for.
   final CaredFor person;
+
+  /// Medicines, meals and everything else, each with how it stands today.
+  final List<RoutineItem> routine;
+
+  /// When the backend said all this.
+  final DateTime? loadedAt;
 
   /// The alert to show first: the newest one nobody has seen yet, and a request
   /// for help before a possible fall.
@@ -57,6 +65,26 @@ class HomeStatus {
         caregivers: caregivers,
         myName: myName,
         person: person,
+        routine: routine,
+        loadedAt: loadedAt,
+      );
+
+  /// The same status with [changed] added, or in place of its older version.
+  HomeStatus withItem(RoutineItem changed) =>
+      _withRoutine([...routine.where((item) => item.id != changed.id), changed]);
+
+  HomeStatus withoutItem(String id) =>
+      _withRoutine([...routine.where((item) => item.id != id)]);
+
+  HomeStatus _withRoutine(List<RoutineItem> routine) => HomeStatus(
+        alerts: alerts,
+        events: events,
+        devices: devices,
+        caregivers: caregivers,
+        myName: myName,
+        person: person,
+        routine: routine,
+        loadedAt: loadedAt,
       );
 }
 
@@ -87,12 +115,21 @@ class CareAlert {
 }
 
 class CareEvent {
-  const CareEvent({required this.kind, required this.at, this.caregiver, this.byParent = false});
+  const CareEvent({
+    required this.kind,
+    required this.at,
+    this.caregiver,
+    this.byParent = false,
+    this.detail,
+  });
 
   final LogKind kind;
   final DateTime at;
   final String? caregiver;
   final bool byParent;
+
+  /// The medicine or routine item it is about.
+  final String? detail;
 }
 
 class LinkedDevice {

@@ -13,7 +13,7 @@ PostgreSQL. The tables are defined in `raaey_api/models.py`.
 | `devices` | The Raspberry Pi camera and Mom's phone |
 | `link_codes` | One-time codes that link a device to a home |
 | `routine_items` | Medicines, meals and other routine items |
-| `reminders` | Each reminder sent, and whether it was taken or missed |
+| `reminders` | What happened to an item on one day: reminded, asked for later, or taken |
 | `alerts` | Possible falls and help requests |
 | `alert_deliveries` | Each try at telling a caregiver |
 | `events` | The timeline shown in the apps |

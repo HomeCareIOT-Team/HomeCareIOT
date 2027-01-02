@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 import '../data/local_settings.dart';
 import '../data/raaey_service.dart';
@@ -69,7 +71,6 @@ class AppState extends ChangeNotifier {
   ToastMessage? _toast;
   Timer? _toastTimer;
   int _toastSeq = 0;
-  int _nextRoutineId = 100;
   int _resetGeneration = 0;
 
   // Only used when [isLive].
@@ -86,9 +87,19 @@ class AppState extends ChangeNotifier {
   bool _disposed = false;
   HelpStatus _help = HelpStatus.none;
   String? _helpAlertId;
-  int _deliveries = 0;
+  int _changes = 0;
   final Set<String> _answeredFalls = {};
   final Set<String> _seenHere = {};
+
+  /// Routine changes on their way to the backend. Null means removed.
+  final Map<String, RoutineItem?> _saving = {};
+  Future<void> _lastSave = Future.value();
+
+  /// Answers pressed here that the status we have may not include yet.
+  List<RoutineAnswer> _answers = [];
+  String? _reminderId;
+  Timer? _reminderTimer;
+  Timer? _thanksTimer;
 
   LoadStatus get status => _status;
 
@@ -157,10 +168,100 @@ class AppState extends ChangeNotifier {
   /// Days are counted from Saturday; Dart counts them from Monday as 1.
   int get _todayIndex => isLive ? (now().weekday + 1) % 7 : SampleData.todayIndex;
 
-  List<RoutineItem> get routine =>
-      List.of(_routine)..sort((a, b) => a.minutes.compareTo(b.minutes));
+  List<RoutineItem> get routine {
+    final items = isLive
+        ? [
+            for (final item in _home?.routine ?? const <RoutineItem>[])
+              if (!_saving.containsKey(item.id)) item,
+            for (final item in _saving.values) ?item,
+          ]
+        : List.of(_routine);
+    return items..sort((a, b) => a.minutes.compareTo(b.minutes));
+  }
+
+  // How long after its time something is still asked about by itself. Later
+  // than that, a caregiver decides: a late dose can do harm.
+  static const _askFor = Duration(hours: 2);
+
+  /// How [item] stands today, including what was just pressed on this phone.
+  RoutineToday? todayOf(RoutineItem item) {
+    final today = _isOldNews ? _workOutToday(item) : item.today;
+    if (today == null) return null;
+    final answer = _answers
+        .where((a) => a.itemId == item.id && a.dueAt.isAtSameMomentAs(today.dueAt))
+        .lastOrNull;
+    return answer == null || today.taken ? today : answer.result;
+  }
+
+  /// The parent's phone has had no internet since another day, so it works out
+  /// today by itself. It is at home, so its own clock is right.
+  bool get _isOldNews {
+    final loaded = _home?.loadedAt;
+    return _mode == AppMode.parent && loaded != null && !DateUtils.isSameDay(loaded, now());
+  }
+
+  RoutineToday? _workOutToday(RoutineItem item) {
+    if (!item.days.contains(_todayIndex)) return null;
+    final day = now();
+    final dueAt = DateTime(day.year, day.month, day.day, item.minutes ~/ 60, item.minutes % 60);
+    final known = item.today;
+    return known != null && known.dueAt.isAtSameMomentAs(dueAt)
+        ? known
+        : RoutineToday(dueAt: dueAt, remindAt: dueAt);
+  }
+
+  /// What the parent's phone should be asking about now.
+  List<RoutineItem> get _dueReminders => [
+        for (final item in routine)
+          if (todayOf(item) case final today? when item.remind && !today.taken)
+            if (!today.remindAt.isAfter(now()) && now().difference(today.remindAt) < _askFor) item,
+      ];
+
+  /// The item the parent's phone is asking about.
+  RoutineItem? get reminderItem => routine.where((i) => i.id == _reminderId).firstOrNull;
+
+  /// Medicines whose time has passed without "I took it" (caregiver app).
+  List<RoutineItem> get unconfirmed => [
+        for (final item in routine)
+          if (item.type == RoutineType.med && item.remind && isOverdue(item)) item,
+      ];
+
+  /// Ten minutes past its time and not confirmed.
+  bool isOverdue(RoutineItem item) {
+    final today = todayOf(item);
+    return today != null &&
+        !today.taken &&
+        now().difference(today.dueAt) >= const Duration(minutes: 10);
+  }
+
+  /// A reminder that the caregiver sent in the last few minutes.
+  bool justReminded(RoutineItem item) {
+    final today = todayOf(item);
+    return today?.state == ReminderState.sent &&
+        now().difference(today!.remindAt) < const Duration(minutes: 10);
+  }
+
+  /// Whether "I took it" makes sense yet. Hours early it would be a mistake.
+  bool canTake(RoutineItem item) {
+    final today = todayOf(item);
+    return today != null &&
+        !today.taken &&
+        today.dueAt.difference(now()) <= const Duration(hours: 1);
+  }
+
+  /// The first item after now, or still due when [late] is set.
+  RoutineItem? _nextLive(bool Function(RoutineItem) wanted, {Duration late = Duration.zero}) {
+    RoutineItem? best;
+    for (final item in routine.where(wanted)) {
+      final today = todayOf(item);
+      if (today == null || today.taken || now().difference(today.dueAt) >= late) continue;
+      if (best == null || today.dueAt.isBefore(todayOf(best)!.dueAt)) best = item;
+    }
+    return best;
+  }
 
   RoutineItem? get nextRoutineItem {
+    if (isLive) return _nextLive((_) => true);
     for (final item in routine) {
       if (item.minutes > _nowMinutes &&
           item.days.contains(_todayIndex)) {
@@ -171,6 +272,7 @@ class AppState extends ChangeNotifier {
   }
 
   RoutineItem? get nextMedicine {
+    if (isLive) return _nextLive((i) => i.type == RoutineType.med && i.remind, late: _askFor);
     for (final item in routine) {
       if (item.type == RoutineType.med &&
           item.remind &&
@@ -185,7 +287,7 @@ class AppState extends ChangeNotifier {
   /// Custom routine types the caregiver has created, in order of first use.
   List<String> get customTypes {
     final seen = <String>[];
-    for (final item in _routine) {
+    for (final item in routine) {
       final name = item.customType;
       if (item.type == RoutineType.custom && name != null && !seen.contains(name)) {
         seen.add(name);
@@ -205,9 +307,8 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     try {
-      final data = await service.load();
+      final data = await (service as SampleRaaeyService).load();
       _routine = List.of(data.routine);
-      _nextRoutineId = _routine.fold(_nextRoutineId, (n, item) => item.id >= n ? item.id + 1 : n);
       _status = LoadStatus.ready;
     } on ServiceException catch (e) {
       _status = e.problem == ServiceProblem.offline ? LoadStatus.offline : LoadStatus.failed;
@@ -223,14 +324,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _updates ??= live.updates.listen(_onUpdate);
     _checkTimer ??= Timer.periodic(_checkEvery, (_) => _refresh());
-    _routine = List.of((await live.load()).routine);
-    _nextRoutineId = _routine.fold(_nextRoutineId, (n, item) => item.id >= n ? item.id + 1 : n);
-    if (_disposed) return;
     if (_mode == AppMode.parent) {
       // Mom can always ask for help and call, even without internet.
       _home ??= await live.remembered();
       if (_disposed) return;
       _person = _home?.person ?? _person;
+      _answers = [...live.pendingAnswers];
       _status = LoadStatus.ready;
       notifyListeners();
     }
@@ -268,7 +367,7 @@ class AppState extends ChangeNotifier {
     }
     _help = status;
     if (alert != null) {
-      _deliveries++;
+      _changes++;
       _helpAlertId = alert.id;
       _home = (_home ?? const HomeStatus()).withAlert(alert);
     }
@@ -284,15 +383,22 @@ class AppState extends ChangeNotifier {
     _retryTimer?.cancel();
     do {
       _refreshAgain = false;
-      final deliveries = _deliveries;
+      final changes = _changes;
+      final answers = [..._answers];
+      final pending = _live!.pendingAnswers;
       try {
         final home = await _live!.loadStatus();
         if (_disposed || !(_signedIn || _linked)) break;
-        if (deliveries != _deliveries) {
-          // Read before Mom's request arrived, so it isn't in there.
+        if (changes != _changes) {
+          // Read before the latest change arrived, so it may not be in there.
           _refreshAgain = true;
           continue;
         }
+        // Only what had arrived before we asked is surely in the answer.
+        _answers = [
+          for (final a in _answers)
+            if (!answers.contains(a) || pending.contains(a)) a,
+        ];
         _applyHome(home);
         _status = LoadStatus.ready;
       } on Object catch (e) {
@@ -352,6 +458,9 @@ class AppState extends ChangeNotifier {
     _checkTimer?.cancel();
     _checkTimer = null;
     _retryTimer?.cancel();
+    _reminderTimer?.cancel();
+    _answers = [];
+    _saving.clear();
     _home = null;
     _person = CaredFor.unknown;
     _online = false;
@@ -366,6 +475,7 @@ class AppState extends ChangeNotifier {
   void resumed() {
     if (_updates == null) return;
     _live?.resume();
+    notifyListeners();
     _refresh();
   }
 
@@ -426,7 +536,7 @@ class AppState extends ChangeNotifier {
   /// can't be stored, the caregiver is told so they can try again later.
   Future<void> _persistRoutine() async {
     try {
-      await service.saveRoutine(_routine);
+      await (service as SampleRaaeyService).saveRoutine(_routine);
     } on ServiceException {
       _showToast(ToastKind.saveFailed);
     }
@@ -563,6 +673,63 @@ class AppState extends ChangeNotifier {
 
   // --------------------------------------------------------------- reminders
 
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    _checkReminders();
+    super.notifyListeners();
+  }
+
+  /// Opens the reminder on the parent's phone when something is due, and closes
+  /// it when it was answered, moved or removed. Help and falls come first.
+  void _checkReminders() {
+    _reminderTimer?.cancel();
+    if (!isLive || _mode != AppMode.parent || !_linked) return;
+    final due = _dueReminders;
+    if (_parentScreen == ParentScreen.home || _parentScreen == ParentScreen.reminder) {
+      // Never swaps the question while it is being answered.
+      if (!due.any((item) => item.id == _reminderId)) _reminderId = due.firstOrNull?.id;
+      _parentScreen = _reminderId == null ? ParentScreen.home : ParentScreen.reminder;
+    }
+    DateTime? next;
+    for (final item in routine) {
+      final at = todayOf(item)?.remindAt;
+      if (at != null && at.isAfter(now()) && (next == null || at.isBefore(next))) next = at;
+    }
+    if (next != null) _reminderTimer = Timer(next.difference(now()), notifyListeners);
+  }
+
+  void _answerReminder(RoutineItem? item, {required bool taken}) {
+    final today = item == null ? null : todayOf(item);
+    if (today == null) return;
+    final answer = RoutineAnswer(itemId: item!.id, dueAt: today.dueAt, at: now(), taken: taken);
+    _answers.add(answer);
+    _live!.answerReminder(answer);
+    _reminderId = null;
+    _reminderOutcome = taken ? ReminderOutcome.took : ReminderOutcome.later;
+    _parentScreen = ParentScreen.reminderDone;
+    // Left open, it would hide the next reminder.
+    _thanksTimer?.cancel();
+    _thanksTimer = Timer(const Duration(seconds: 10), () {
+      if (_parentScreen == ParentScreen.reminderDone) parentBack();
+    });
+    notifyListeners();
+  }
+
+  /// The caregiver taps "Remind" next to a medicine that wasn't confirmed.
+  Future<void> remindAbout(RoutineItem item) async {
+    try {
+      final reminded = await _live!.remindNow(item.id);
+      if (_disposed) return;
+      _changes++;
+      _home = _home?.withItem(reminded);
+      final reachable = momPhone?.isOnline(now()) ?? false;
+      _showToast(reachable ? ToastKind.reminderSent : ToastKind.reminderWaiting);
+    } on Object {
+      if (!_disposed) _showToast(ToastKind.actionFailed);
+    }
+  }
+
   /// Caregiver taps "Remind her" on the home screen.
   void remindMom() {
     if (_reminderSent) return;
@@ -590,7 +757,35 @@ class AppState extends ChangeNotifier {
 
   // ----------------------------------------------------------------- routine
 
-  void toggleRoutineReminder(int id) {
+  /// Shows [item] at once and sends it; null removes it. When that fails the
+  /// old version comes back, since the other phone still has it too.
+  void _saveLive(String id, RoutineItem? item, {ToastKind? done}) {
+    _saving[id] = item;
+    notifyListeners();
+    // One after another, so two quick changes can't arrive in the wrong order.
+    _lastSave = _lastSave.then((_) async {
+      var toast = done;
+      RoutineItem? saved;
+      try {
+        item == null ? await _live!.removeItem(id) : saved = await _live!.saveItem(item);
+        _changes++;
+        _home = saved == null ? _home?.withoutItem(id) : _home?.withItem(saved);
+      } on Object catch (e) {
+        final offline = e is ServiceException && e.problem == ServiceProblem.offline;
+        toast = offline ? ToastKind.saveFailed : ToastKind.actionFailed;
+      }
+      if (_disposed) return;
+      if (_saving.containsKey(id) && identical(_saving[id], item)) _saving.remove(id);
+      toast == null ? notifyListeners() : _showToast(toast);
+    });
+  }
+
+  void toggleRoutineReminder(String id) {
+    if (isLive) {
+      final item = routine.where((item) => item.id == id).firstOrNull;
+      if (item != null) _saveLive(id, item.withRemind(!item.remind));
+      return;
+    }
     _routine = [
       for (final item in _routine) item.id == id ? item.withRemind(!item.remind) : item,
     ];
@@ -599,7 +794,7 @@ class AppState extends ChangeNotifier {
   }
 
   /// Adds a routine item, or updates [editingId] when given.
-  void saveRoutine(RoutineDraft draft, AppStrings s, {int? editingId}) {
+  void saveRoutine(RoutineDraft draft, AppStrings s, {String? editingId}) {
     final customType = draft.type == RoutineType.custom
         ? (draft.customType.trim().isEmpty ? s.typeOther : draft.customType.trim())
         : null;
@@ -607,11 +802,30 @@ class AppState extends ChangeNotifier {
     final fallbackName = customType ?? typeLabel(draft.type, s);
     final name = typedName.isEmpty ? fallbackName : typedName;
 
+    if (isLive) {
+      final id = editingId ?? const Uuid().v4();
+      final before = routine.where((item) => item.id == id).firstOrNull;
+      _saveLive(
+        id,
+        RoutineItem(
+          id: id,
+          type: draft.type,
+          customType: customType,
+          name: name,
+          minutes: draft.minutes,
+          days: Set.of(draft.days),
+          remind: draft.remind,
+          today: before?.minutes == draft.minutes ? before?.today : null,
+        ),
+        done: ToastKind.routineSavedLive,
+      );
+      return;
+    }
     if (editingId == null) {
       _routine = [
         ..._routine,
         RoutineItem(
-          id: _nextRoutineId++,
+          id: const Uuid().v4(),
           type: draft.type,
           customType: customType,
           name: name,
@@ -640,7 +854,7 @@ class AppState extends ChangeNotifier {
             ),
       ];
     }
-    _showToast(isLive ? ToastKind.routineSavedHere : ToastKind.routineSaved);
+    _showToast(ToastKind.routineSaved);
     _persistRoutine();
     _addLog(LogEntry(
       LogKind.routineUpdated,
@@ -649,7 +863,8 @@ class AppState extends ChangeNotifier {
     ));
   }
 
-  void deleteRoutine(int id) {
+  void deleteRoutine(String id) {
+    if (isLive) return _saveLive(id, null, done: ToastKind.routineDeleted);
     _routine = _routine.where((item) => item.id != id).toList();
     _showToast(ToastKind.routineDeleted);
     notifyListeners();
@@ -667,6 +882,7 @@ class AppState extends ChangeNotifier {
   // ------------------------------------------------------------- parent mode
 
   void takeMedicine() {
+    if (isLive) return _answerReminder(nextMedicine, taken: true);
     if (_medTaken) return;
     _medTaken = true;
     _addLog(const LogEntry(LogKind.medTaken, actor: Actor.parent));
@@ -729,6 +945,7 @@ class AppState extends ChangeNotifier {
   }
 
   void reminderTook() {
+    if (isLive) return _answerReminder(reminderItem, taken: true);
     _parentScreen = ParentScreen.reminderDone;
     _reminderOutcome = ReminderOutcome.took;
     _medTaken = true;
@@ -736,6 +953,7 @@ class AppState extends ChangeNotifier {
   }
 
   void reminderLater() {
+    if (isLive) return _answerReminder(reminderItem, taken: false);
     _parentScreen = ParentScreen.reminderDone;
     _reminderOutcome = ReminderOutcome.later;
     _reminderSent = false;
@@ -788,6 +1006,8 @@ class AppState extends ChangeNotifier {
     _toastTimer?.cancel();
     _checkTimer?.cancel();
     _retryTimer?.cancel();
+    _reminderTimer?.cancel();
+    _thanksTimer?.cancel();
     _updates?.cancel();
     _live?.dispose();
     super.dispose();
