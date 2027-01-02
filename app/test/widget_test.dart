@@ -6,6 +6,7 @@ import 'package:raaey/data/sample_service.dart';
 import 'package:raaey/features/caregiver/live_view_screen.dart';
 import 'package:raaey/models/care_models.dart';
 import 'package:raaey/state/app_state.dart';
+import 'package:raaey/widgets/top_blend.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pumps the app on a phone-sized screen with animations reduced, so the
@@ -74,6 +75,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Privacy mode'), findsOneWidget);
   });
+
+  for (final mode in AppMode.values) {
+    testWidgets('the ${mode.name} app shows its background behind the status bar', (tester) async {
+      await pumpApp(tester, mode: mode);
+      final blend = find.byType(TopBlend);
+      Finder fade() => find.descendant(of: blend, matching: find.byType(Container));
+      // The bar is drawn by something else: the page starts in the same colour.
+      expect(fade(), findsOneWidget);
+      // The app reaches behind the clock: nothing to hide.
+      tester.view.padding = const FakeViewPadding(top: 141);
+      tester.view.viewPadding = const FakeViewPadding(top: 141);
+      await tester.pumpAndSettle();
+      expect(fade(), findsNothing);
+      expect(tester.getTopLeft(find.byType(Scaffold).first), Offset.zero);
+    });
+  }
 
   testWidgets('a page button goes to the top of the page', (tester) async {
     await pumpApp(tester, locale: const Locale('en'));

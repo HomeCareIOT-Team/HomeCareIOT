@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'features/caregiver/caregiver_shell.dart';
@@ -8,9 +9,11 @@ import 'features/parent/parent_shell.dart';
 import 'l10n/app_strings.dart';
 import 'models/care_models.dart';
 import 'state/app_state.dart';
+import 'theme/raaey_colors.dart';
 import 'theme/raaey_theme.dart';
 import 'widgets/load_gate.dart';
 import 'widgets/toast_overlay.dart';
+import 'widgets/top_blend.dart';
 
 /// One of the two Raaey apps: the caregiver app ([AppMode.caregiver]) or the
 /// parent's simple app ([AppMode.parent]). Each is its own entry point:
@@ -78,12 +81,19 @@ class _RaaeyAppState extends State<RaaeyApp> with WidgetsBindingObserver {
           GlobalCupertinoLocalizations.delegate,
         ],
         home: widget.mode == AppMode.caregiver ? const CaregiverRoot() : const ParentRoot(),
-        builder: (context, child) => Stack(
-          fit: StackFit.expand,
-          children: [
-            child ?? const SizedBox.shrink(),
-            const ToastOverlay(),
-          ],
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: statusBarOver(
+            widget.mode == AppMode.parent && _state.linked
+                ? RaaeyColors.ivory
+                : RaaeyColors.appBackground,
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child ?? const SizedBox.shrink(),
+              const ToastOverlay(),
+            ],
+          ),
         ),
       ),
     );

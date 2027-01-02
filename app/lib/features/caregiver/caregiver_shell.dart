@@ -11,6 +11,7 @@ import '../../theme/raaey_theme.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/end_of_page.dart';
+import '../../widgets/top_blend.dart';
 import '../../widgets/page_entrance.dart';
 import 'activity_screen.dart';
 import 'alerts_screen.dart';
@@ -178,6 +179,7 @@ class _CaregiverShellState extends State<CaregiverShell> {
             height: 440,
             child: RepaintBoundary(child: _TopWash()),
           ),
+          const Positioned.fill(child: TopBlend(color: RaaeyColors.appBackground)),
           Positioned.fill(
             child: Stack(
               fit: StackFit.expand,

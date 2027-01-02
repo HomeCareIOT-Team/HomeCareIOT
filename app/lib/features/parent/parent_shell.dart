@@ -13,6 +13,7 @@ import '../../utils/formatters.dart';
 import '../../widgets/brand.dart';
 import '../../widgets/common.dart';
 import '../../widgets/decor.dart';
+import '../../widgets/top_blend.dart';
 import '../caregiver/alert_sheet.dart' show SuccessBadge;
 
 /// The parent's phone: a calm, simple mode with very large controls.
@@ -51,29 +52,35 @@ class ParentShell extends StatelessWidget {
               stops: [0, 0.65],
             ),
           ),
-          child: SafeArea(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 240),
-              switchInCurve: Curves.easeOutCubic,
-              // Every screen fills the whole phone, so centred screens (calling,
-              // help sent…) sit in the middle instead of shrinking into a corner.
-              layoutBuilder: (current, previous) => Stack(
-                fit: StackFit.expand,
-                children: [...previous, if (current != null) current],
-              ),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween(begin: const Offset(0, 0.02), end: Offset.zero)
-                      .animate(animation),
-                  child: child,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const TopBlend(color: RaaeyColors.ivory),
+              SafeArea(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    switchInCurve: Curves.easeOutCubic,
+                    // Every screen fills the whole phone, so centred screens (calling,
+                    // help sent…) sit in the middle instead of shrinking into a corner.
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previous, if (current != null) current],
+                    ),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween(begin: const Offset(0, 0.02), end: Offset.zero)
+                            .animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(state.parentScreen),
+                      child: _screenFor(state.parentScreen),
+                    ),
+                  ),
                 ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(state.parentScreen),
-                child: _screenFor(state.parentScreen),
-              ),
-            ),
+            ],
           ),
         ),
       ),
